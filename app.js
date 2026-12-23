@@ -198,7 +198,7 @@ function makeDetailedMap(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  const baseNames=Object.keys(CLASSIC_MAP_DATA.shapes).filter(n=>CLASSIC_MAP_DATA.production[n]);
  const regions=baseNames.map((name,index)=>({name,index,path:new Path2D(CLASSIC_MAP_DATA.shapes[name]),center:CLASSIC_MAP_DATA.centers[name]||[500,350],bounds:splitRegionBounds(name),clip:'detail-country-'+index}));
- const hexRadius=20,stepX=hexRadius*1.5,stepY=Math.sqrt(3)*hexRadius;
+ const hexRadius=27,stepX=hexRadius*1.5,stepY=Math.sqrt(3)*hexRadius;
  const candidates=[];
  ctx.lineWidth=hexRadius*1.9;
  for(let col=0,x=150;x<=950;x+=stepX,col++){
@@ -423,8 +423,9 @@ function renderMap(){
   const yieldPerMinute=Number(production[1]||0)*3;
   const resourceKey=RESOURCE_IMAGES[production[0]]||'nourriture';
   const markerOffset=RESOURCE_OFFSETS[name]||[0,0],mx=lx+markerOffset[0],my=ly+markerOffset[1];const statsMarkup='<g class="resource-marker" pointer-events="none"><image href="./assets/resources/'+resourceKey+'.svg" x="'+(mx-19)+'" y="'+(my-13)+'" width="18" height="18"/><text class="region-resource positive" x="'+(mx+2)+'" y="'+(my+1)+'">+'+yieldPerMinute+'</text><text class="region-troops" x="'+mx+'" y="'+(my+17)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text></g>';
+  const ownerMarkup=owner?'<g class="ownership-mark '+relation+'" pointer-events="none"><circle cx="'+(x+17)+'" cy="'+(y-15)+'" r="8"/><text x="'+(x+17)+'" y="'+(y-12)+'">'+(relation==='own'?'★':'◆')+'</text></g>':'';
   const regionTitle=activeMapMode==='detailed'?(DETAILED_REGION_COUNTRY[name]+' · région '+name.split('-').at(-1)):name;const tooltip=regionTitle+' · '+production[0]+' +'+yieldPerMinute+'/min · '+Number(troops).toLocaleString('fr-FR')+' soldats · +4 $/min';
-  return '<path class="region-shape '+relation+(priorityRegion?' priority-region':'')+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+statsMarkup+fortMarkup+artilleryMarkup;
+  return '<path class="region-shape '+relation+(priorityRegion?' priority-region':'')+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" data-owner="'+(owner===userId?'you':owner?'other':'neutral')+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+statsMarkup+ownerMarkup+fortMarkup+artilleryMarkup;
  }).join('');
   const bulgariaOwner=ownerOf('Bulgarie'),bulgariaColor=bulgariaOwner?factionColor(bulgariaOwner):(COUNTRY_COLORS.Bulgarie||'#657785');
   
