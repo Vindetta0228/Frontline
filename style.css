@@ -79,3 +79,50 @@
 .region-shape.controlled{stroke:#39e879;stroke-width:2.5;filter:drop-shadow(0 0 2px #39e87988)}
 .region-shape.controlled:hover{stroke:#8dffad;stroke-width:3}
 .region-shape.controlled.selected{stroke:#ffe09a;stroke-width:3.2;filter:drop-shadow(0 0 3px #39e87999) brightness(1.18)}
+
+/* FRONTLINE command-map layout: full-screen map with side controls */
+@media(min-width:761px){
+ html,body{height:100%;overflow:hidden}
+ .app-shell{max-width:none;width:100%;height:100%;padding:0}
+ .topbar{height:48px;padding:0 18px;background:#0d1821;position:relative;z-index:20}
+ main{height:calc(100% - 48px);padding:0;overflow:hidden}
+ #gameView.active{height:100%;display:flex;flex-direction:column;position:relative;padding:0 0 0 76px}
+ .game-head{height:54px;min-height:54px;margin:0;padding:5px 18px;background:#14212b;border-bottom:1px solid var(--line)}
+ .game-head h1{font-size:25px;margin:0}
+ .game-head .eyebrow{font-size:8px}
+ .game-identity{margin-left:auto}
+ .resource-bar{position:fixed;z-index:30;left:0;top:48px;bottom:0;width:76px;margin:0;padding:12px 7px;background:#111e28;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px;overflow:auto}
+ .resource-bar>div{padding:9px 5px;text-align:center;border-radius:6px}
+ .resource-bar small{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:7px;letter-spacing:0}
+ .resource-bar .resource-icon{width:24px;height:24px}
+ .resource-bar b{font-size:15px}
+ .tabs{position:fixed;z-index:31;left:0;top:48px;width:76px;height:120px;margin:0;padding:0 5px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;background:#111e28}
+ .tab{padding:11px 3px;font-size:10px;border-bottom:0;border-left:3px solid transparent;text-align:center}
+ .tab.active{border-left-color:var(--accent);background:#1c2d39}
+ #tab-map.active{flex:1;min-height:0;overflow:hidden}
+ .map-layout{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:0;align-items:stretch}
+ .map-panel{height:100%;padding:10px 12px;border:0;border-radius:0;background:#10232d;box-shadow:none;display:flex;flex-direction:column;min-height:0}
+ .map-topline{min-height:20px}
+ .map-zoom-controls{position:absolute;z-index:5;right:330px;top:64px}
+ .province-map{flex:1;min-height:0;height:auto;margin:5px 0 0;border-radius:4px;border:0;background:#0e2935;display:flex;align-items:center;justify-content:center}
+ .europe-svg{width:100%;height:100%;min-height:0;max-height:100%;aspect-ratio:auto}
+ .map-controls-hint,.rules-details,.map-legend{display:none}
+ .province-info{position:relative;top:auto;height:100%;overflow-y:auto;border-radius:0;border-top:0;border-bottom:0;border-right:0;padding:16px;background:#172633}
+ #tab-market,#tab-diplomacy{height:100%;overflow:auto;padding:16px}
+}
+.region-shape{fill-opacity:1;stroke:#e0e7e5;stroke-width:1.6}
+.region-shape.controlled{stroke:#42f58a;stroke-width:3;filter:drop-shadow(0 0 3px #42f58a)}
+.region-shape.controlled.selected{stroke:#ffe09a;stroke-width:3.5;filter:drop-shadow(0 0 3px #42f58a)}
+.army-movement{pointer-events:none}
+.movement-route{fill:none;stroke:#ffe08a;stroke-width:4;stroke-dasharray:9 7;opacity:.95;filter:drop-shadow(0 0 3px #111)}
+.movement-marker{fill:#172633;stroke:#ffd36b;stroke-width:3}
+.movement-icon{fill:#ffd36b;text-anchor:middle;font:900 19px sans-serif;paint-order:stroke;stroke:#172633;stroke-width:2px}
+.movement-count{fill:#fff;text-anchor:middle;font:800 12px 'DM Sans',sans-serif;paint-order:stroke;stroke:#101923;stroke-width:3px}
+@media(max-width:760px){
+ .app-shell{padding:0}
+ #gameView.active{padding:0}
+ .map-layout{gap:10px}
+ .province-map{min-height:300px}
+ .army-movement .movement-icon{font-size:24px}
+ .movement-route{stroke-width:5}
+}
