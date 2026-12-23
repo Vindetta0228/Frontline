@@ -6,7 +6,7 @@ const db = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
-let localDemo = false;
+let localDemo = false, localAiLastExpand=0;
 let localOwners={}, localGarrisons={}, pendingMovements=[], pendingBattles=[], conqueredAt={}, localDemoAlliances=[];
 // Expose shared state for map callbacks and inline browser handlers.
 window.localOwners=localOwners; window.localGarrisons=localGarrisons;
@@ -186,7 +186,7 @@ function startDemo(nickname,host,code){
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
  localPrices={...DEMO_PRICES};
- localDemoAlliances=[];localFortifications={};localInfrastructure={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai','Ukraine du Nord':'demo-ai','Ukraine du Sud':'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
+ localAiLastExpand=Date.now();localDemoAlliances=[];localFortifications={};localInfrastructure={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Îles britanniques':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai',"Ukraine de l'Ouest":'demo-ai',"Ukraine de l'Est":'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
  window.localOwners=localOwners; window.localGarrisons=localGarrisons;
  localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));window.localGarrisons=localGarrisons;pendingMovements=[];conqueredAt={};
@@ -205,7 +205,7 @@ function escapeHtml(s=''){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function subscribeSession(){if(!db||!currentSession)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel('session-'+currentSession.id).on('postgres_changes',{event:'*',schema:'public',table:'game_players',filter:`session_id=eq.${currentSession.id}`},()=>{refreshLobby();refreshDiplomacy();}).on('postgres_changes',{event:'*',schema:'public',table:'game_sessions',filter:`id=eq.${currentSession.id}`},async()=>{const {data}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(data){currentSession=data;if(data.status==='active'){showView('game');startGameClock(data.started_at);refreshMultiplayerState();startMultiplayerTicker();}refreshLobby();}}).on('postgres_changes',{event:'*',schema:'public',table:'frontline_states',filter:`session_id=eq.${currentSession.id}`},payload=>{if(payload.new?.state)applyMultiplayerState(payload.new.state);}).on('postgres_changes',{event:'*',schema:'public',table:'market_orders',filter:`session_id=eq.${currentSession.id}`},refreshMarket).on('postgres_changes',{event:'*',schema:'public',table:'game_alliances',filter:`session_id=eq.${currentSession.id}`},refreshDiplomacy).subscribe();}
 
 let multiplayerState=null,multiplayerTicker=null,stateRefreshBusy=false;
-function regionConfig(){const links={'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie','Ukraine du Nord','Ukraine du Sud'],'Ukraine du Nord':['Pologne','Biélorussie','Russie du Sud','Ukraine du Sud'],'Ukraine du Sud':['Roumanie','Moldavie','Russie du Sud','Ukraine du Nord'],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud','Ukraine du Nord']};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
+function regionConfig(){const links={'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie',"Ukraine de l'Ouest","Ukraine de l'Est"],"Ukraine de l'Ouest":['Pologne','Biélorussie','Roumanie','Moldavie',"Ukraine de l'Est"],"Ukraine de l'Est":['Russie du Sud',"Ukraine de l'Ouest"],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud',"Ukraine de l'Ouest"]};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
  const regions=state.regions||{},players=state.players||{};
@@ -379,7 +379,7 @@ function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);m
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
-  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;let ownedRegionCount=0;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){ownedRegionCount++;const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}currentPlayer.cash=Number(currentPlayer.cash||0)+ownedRegionCount*0.5;
+  if(Date.now()-localAiLastExpand>=120000){const aiOwned=Object.keys(localOwners).filter(n=>localOwners[n]==='demo-ai');const targets=[...new Set(aiOwned.flatMap(n=>ADJACENCY[n]||[]))].filter(n=>PRODUCTION[n]&&!localOwners[n]);if(targets.length){const target=targets[Math.floor(Math.random()*targets.length)];localOwners[target]='demo-ai';localGarrisons[target]=12;localAiLastExpand=Date.now();renderMap();}}for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;let ownedRegionCount=0;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){ownedRegionCount++;const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}currentPlayer.cash=Number(currentPlayer.cash||0)+ownedRegionCount*0.5;
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
   const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
