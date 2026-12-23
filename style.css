@@ -305,3 +305,5 @@
 .artillery-info{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:5px}
 
 .region-fort{font-size:17px;fill:#f4d28a;stroke:#18232c;stroke-width:1px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle}.region-fort .fort-level{font:800 7px sans-serif;fill:#fff;stroke:#18232c;stroke-width:1.5px}
+
+.region-shape.priority-region{stroke:#f1dfb6;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 0 1px #17232d)}
