@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101923" />
+  <title>FRONTLINE — Guerre & Marché</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">F</span><div><strong>FRONTLINE</strong><small>GUERRE & MARCHÉ</small></div></div>
+      <div class="top-status"><span class="live-dot"></span><span id="connectionLabel">Hors ligne</span></div>
+    </header>
+
+    <main>
+      <section id="homeView" class="view active">
+        <div class="hero">
+          <div class="eyebrow">STRATÉGIE MULTIJOUEUR · TEMPS RÉEL</div>
+          <h1>La guerre se gagne<br/><em>sur deux fronts.</em></h1>
+          <p>Conquérez des territoires, développez votre industrie et dominez le marché. Une partie, 60 minutes, aucun téléchargement.</p>
+        </div>
+        <div class="entry-grid">
+          <article class="panel entry-card">
+            <div class="panel-icon">＋</div><h2>Créer une session</h2><p>Ouvrez une partie privée et partagez son code à vos amis.</p>
+            <label for="hostName">Votre pseudonyme</label><input id="hostName" maxlength="18" placeholder="Commandant" autocomplete="nickname" />
+            <label for="maxPlayers">Nombre de joueurs</label><select id="maxPlayers"><option value="6">6 joueurs</option><option value="8" selected>8 joueurs</option><option value="10">10 joueurs</option></select>
+            <button id="createBtn" class="btn btn-primary">Créer la partie <span>→</span></button>
+          </article>
+          <article class="panel entry-card">
+            <div class="panel-icon">⌁</div><h2>Rejoindre une session</h2><p>Entrez le code numérique communiqué par l'organisateur.</p>
+            <label for="joinName">Votre pseudonyme</label><input id="joinName" maxlength="18" placeholder="Votre nom" autocomplete="nickname" />
+            <label for="roomCode">Code de session</label><input id="roomCode" class="code-input" inputmode="numeric" maxlength="6" placeholder="000000" />
+            <button id="joinBtn" class="btn btn-secondary">Rejoindre <span>→</span></button>
+          </article>
+        </div>
+        <div class="feature-strip"><div><b>60 min</b><span>par partie</span></div><div><b>Temps réel</b><span>ordres instantanés</span></div><div><b>Marché libre</b><span>offre et demande</span></div><div><b>Code privé</b><span>aucun compte à créer</span></div></div>
+        <p class="footnote">Prototype de jeu en développement. La connexion multijoueur nécessite votre projet Supabase.</p>
+      </section>
+
+      <section id="lobbyView" class="view">
+        <div class="section-heading"><div><div class="eyebrow">CENTRE DE COMMANDEMENT</div><h1>Lobby</h1></div><button id="leaveLobbyBtn" class="btn btn-ghost">Quitter</button></div>
+        <div class="panel room-panel"><div><span class="muted">CODE DE SESSION</span><div class="room-code-row"><strong id="lobbyCode">------</strong><button id="copyCodeBtn" class="btn btn-small">Copier</button></div></div><div class="room-meta"><span id="lobbyStatus" class="status-pill">En attente</span><span>Durée : 60 min</span></div></div>
+        <div class="lobby-columns"><div class="panel"><div class="panel-title"><h2>Joueurs connectés</h2><span id="playerCount" class="count-pill">0 / 8</span></div><div id="playerList" class="player-list"></div></div><div class="panel rules-panel"><h2>Règles de la session</h2><ul><li>Carte européenne découpée en provinces.</li><li>Production et marché en continu.</li><li>Ordres économiques exécutés instantanément.</li><li>Déplacements militaires en temps réel.</li><li>Victoire par points territoriaux et économiques.</li></ul><button id="startBtn" class="btn btn-primary full">Lancer la partie</button><small id="startHint">L'organisateur peut lancer la partie.</small></div></div>
+      </section>
+
+      <section id="gameView" class="view">
+        <div class="game-head"><div><div class="eyebrow">THÉÂTRE EUROPÉEN</div><h1 id="gameTitle">Opération Frontline</h1></div><div class="timer-box"><small>TEMPS RESTANT</small><strong id="timer">60:00</strong></div></div>
+        <div class="resource-bar" id="resourceBar"></div>
+        <nav class="tabs"><button class="tab active" data-tab="map">Carte</button><button class="tab" data-tab="market">Marché</button><button class="tab" data-tab="army">Armée</button><button class="tab" data-tab="diplomacy">Diplomatie</button></nav>
+        <section id="tab-map" class="tab-panel active"><div class="map-layout"><div class="panel map-panel"><div class="map-topline"><strong>EUROPE CENTRALE</strong><span class="muted">Carte tactique · Prototype</span></div><div id="provinceMap" class="province-map"></div><div class="map-legend"><span><i class="legend-own"></i>Vos provinces</span><span><i class="legend-enemy"></i>Adversaires</span><span><i class="legend-neutral"></i>Neutre</span></div></div><aside class="panel province-info"><div class="eyebrow">PROVINCE SÉLECTIONNÉE</div><h2 id="provinceName">Bavière</h2><p id="provinceOwner" class="muted">Votre territoire</p><div class="province-stats"><div><small>Production</small><b id="provinceProduction">Fer +2/min</b></div><div><small>Garnison</small><b id="provinceGarrison">120 unités</b></div></div><button id="recruitBtn" class="btn btn-primary full">Recruter 25 soldats · 150 $</button><small>Le recrutement est instantané dans ce prototype.</small></aside></div></section>
+        <section id="tab-market" class="tab-panel"><div class="market-layout"><div class="panel market-main"><div class="panel-title"><div><div class="eyebrow">BOURSE INTERNATIONALE</div><h2>Marché des ressources</h2></div><span class="live-pill"><i></i> ACTIF</span></div><div id="marketRows" class="market-rows"></div><div class="market-note">Les ordres sont exécutés contre les meilleures offres disponibles. Les ordres non exécutés restent dans le carnet.</div></div><div class="panel order-panel"><div class="eyebrow">PASSER UN ORDRE</div><h2>Nouvelle transaction</h2><div class="segmented"><button class="selected" data-side="buy">Acheter</button><button data-side="sell">Vendre</button></div><label for="tradeResource">Ressource</label><select id="tradeResource"><option>Fer</option><option>Bois</option><option>Charbon</option><option>Pétrole</option><option>Nourriture</option></select><label for="tradeQuantity">Quantité</label><input id="tradeQuantity" type="number" min="1" value="50"/><label for="tradePrice">Prix limite / unité ($)</label><input id="tradePrice" type="number" min="0.01" step="0.01" value="12"/><div class="order-total"><span>Montant indicatif</span><b id="orderTotal">600 $</b></div><button id="placeOrderBtn" class="btn btn-primary full">Confirmer l'ordre</button><p class="tiny">Les ordres sont validés côté base de données. Le montant final dépend des prix réellement exécutés.</p></div></div><div class="panel"><div class="panel-title"><h2>Carnet d'ordres</h2><span class="muted">Meilleures offres</span></div><div id="orderBook" class="order-book"></div></div></section>
+        <section id="tab-army" class="tab-panel"><div class="panel"><div class="eyebrow">FORCES TERRESTRES</div><h2>Votre armée</h2><div class="army-stats"><div><b id="armyCount">120</b><span>Soldats</span></div><div><b>2</b><span>Divisions</span></div><div><b>1</b><span>Provinces</span></div></div><p class="muted">Déplacements et combats instantanés dans le mode démonstration. Les ordres militaires synchronisés entre joueurs nécessitent le moteur serveur multijoueur.</p>
+          <div class="movement-controls">
+            <h3>Ordre de mouvement</h3>
+            <label for="moveFrom">Province de départ</label><select id="moveFrom"></select>
+            <label for="moveTo">Destination</label><select id="moveTo"></select>
+            <label for="moveAmount">Nombre de soldats</label><input id="moveAmount" type="number" min="1" value="25"/>
+            <button id="moveArmyBtn" class="btn btn-primary full">Déplacer / attaquer instantanément</button>
+            <small>Les provinces doivent être voisines. Les combats sont résolus automatiquement.</small>
+          </div>
+        </div></section>
+        <section id="tab-diplomacy" class="tab-panel"><div class="panel"><div class="eyebrow">RELATIONS INTERNATIONALES</div><h2>Diplomatie</h2><p class="muted">Les alliances, pactes et échanges directs seront activés dans la prochaine version.</p><div id="diplomacyPlayers" class="player-list"></div></div></section>
+      </section>
+      <div id="toast" class="toast" role="status"></div>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
