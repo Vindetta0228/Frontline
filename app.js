@@ -83,6 +83,8 @@ const MAP_CENTERS = {"Islande":[86.9,215.8],"Irlande":[224.6,427.7],"Royaume-Uni
 const MAP_LABELS = {"Islande":"Islande","Irlande":"Irlande","Royaume-Uni":"R.-Uni","Norvège":"Norvège","Suède":"Suède","Finlande":"Finlande","Portugal":"Portugal","Espagne":"Espagne","France":"France","Belgique":"Belgique","Pays-Bas":"Pays-Bas","Allemagne":"Allemagne","Danemark":"Danemark","Pays baltes":"Baltes","Pologne":"Pologne","Biélorussie":"Biélor.","Suisse":"Suisse","Tchéquie":"Tchéquie","Autriche":"Autriche","Italie":"Italie","Hongrie":"Hongrie","Croatie":"Croatie","Serbie":"Serbie","Grèce":"Grèce","Roumanie":"Roumanie","Ukraine":"Ukraine","Turquie":"Turquie","Russie":"Russie","Slovaquie":"Slovaquie","Slovénie":"Slovénie","Bosnie":"Bosnie","Monténégro":"Montén.","Albanie":"Albanie","Macédoine":"Macéd.","Bulgarie":"Bulgarie","Moldavie":"Moldavie"};
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
 const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],["#c66b62","#4f83b5","#7d9d4c","#9a72b0","#d08a42","#3d9b91","#bd6389","#6e83c1","#b28a5c","#5c9b6d","#cf6d78","#568ca1","#a4a944","#7b6bca","#d17a53","#4d9a70","#9c5e9e","#7c9aab","#d0a04b","#5481a1","#9e774e","#679b8b","#bb6c5a","#7583a9","#a0a85a","#8c6b8f","#d07f8b","#4d8fba","#b18b43","#5e9c9b","#9c6c51","#7a9a60","#ad6c9b","#6581a6","#c18a68","#648f73"][i]]));
+const SEA_CROSSINGS=new Set(['Irlande|Royaume-Uni','Royaume-Uni|France','Danemark|Suède']);
+function isSeaCrossing(a,b){return SEA_CROSSINGS.has([a,b].sort().join('|'));}
 const REGION_SCALE = {'Islande':1.12,'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
 
 function mergeMapGroup(label,members,resource,center,color){
@@ -321,7 +323,7 @@ function seaRouteSeconds(from,to){
 }
 async function moveArmyBetween(from,to,amount){
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
- const land=(ADJACENCY[from]||[]).includes(to),seaSeconds=land?0:seaRouteSeconds(from,to);
+ const land=(ADJACENCY[from]||[]).includes(to)&&!isSeaCrossing(from,to),seaSeconds=land?0:seaRouteSeconds(from,to);
  if(!land&&seaSeconds===null){toast('Cette région est trop éloignée par la mer.',true);return;}
  if(ownerOf(from)!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
  if(!localDemo){await multiplayerAction('move',{from,to,amount,sea_seconds:seaSeconds});return;}
