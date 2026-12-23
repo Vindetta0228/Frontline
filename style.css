@@ -158,3 +158,23 @@
 .region-resource-name{fill:#fff;font:800 8px 'DM Sans',sans-serif;paint-order:stroke;stroke:#101923;stroke-width:2px;stroke-linejoin:round}
 .map-battle-marker circle{fill:#a52d25;stroke:#ffe09a;stroke-width:3;filter:drop-shadow(0 2px 4px #000)}
 .map-battle-marker text{fill:#fff;font:900 11px 'DM Sans',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#571b17;stroke-width:2px}
+
+
+/* Ressources flottantes : icône + production, sans nom de matière sur la carte */
+.resource-marker{pointer-events:none;opacity:.94;filter:drop-shadow(0 1px 3px #0009)}
+.resource-marker image{width:22px;height:22px}
+.region-resource-bg{fill:#101923;fill-opacity:.78;stroke:#e6edf0;stroke-opacity:.55;stroke-width:.8}
+.region-resource{font-size:13px!important;font-weight:900!important;fill:#fff4d5;stroke:#101923;stroke-width:2px!important}
+.region-resource-name{display:none!important}
+
+/* Déplacements et combats semi-transparents pour laisser lire les régions */
+.army-movement{opacity:.62}
+.movement-route{opacity:.58;stroke-width:3.5}
+.movement-marker{fill:#172633;fill-opacity:.72;stroke-opacity:.72;stroke-width:2.5}
+.movement-icon,.movement-count{opacity:.82}
+.map-battle-marker{opacity:.78}
+.map-battle-marker circle{fill-opacity:.76;stroke-opacity:.8}
+.map-battle-marker text{opacity:.9}
+.map-battle-marker .battle-force{font-size:10px;fill:#ffe2a0;stroke:#251d14;stroke-width:2px}
+.region-shape.neutral{fill-opacity:1}
+.region-shape.own,.region-shape.enemy{fill-opacity:1}
