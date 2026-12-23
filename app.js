@@ -215,7 +215,7 @@ async function startGame(){
 }
 function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+3600000;if(timerInterval)clearInterval(timerInterval);const tick=()=>{const left=Math.max(0,endAt-Date.now());$('timer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;if(left===0){clearInterval(timerInterval);if(localDemo)finishLocalGame();toast('Fin de partie !');}};tick();timerInterval=setInterval(tick,1000);renderResources();renderMap();refreshMarket();}
 function empireResourceBalance(resource){
- let production=0;
+ let production=Number(BASE_PRODUCTION[resource]||0);
  for(const [region,owner] of Object.entries(localOwners||{}))if(owner===userId&&PRODUCTION[region]?.[0]===resource)production+=Number(PRODUCTION[region][1]||0);
  if(resource==='Nourriture'){
   const troops=Object.entries(localGarrisons||{}).filter(([region])=>localOwners[region]===userId).reduce((sum,[,count])=>sum+Number(count||0),0);
@@ -335,7 +335,7 @@ function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);m
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
-  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
+  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
   const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
