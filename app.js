@@ -95,7 +95,6 @@ function mergeMapGroup(label,members,resource,center,color){
 }
 mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
 mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
-let localDemoAlliances=[];
 
 
 
