@@ -139,6 +139,7 @@ function startDemo(nickname,host,code){
  localPrices={...DEMO_PRICES};
  localDemoAlliances=[];localFortifications={};localInfrastructure={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
+ window.localOwners=localOwners; window.localGarrisons=localGarrisons;
  localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));pendingMovements=[];conqueredAt={};
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
  currentSession=session;setSession(session,currentPlayer,true);
