@@ -225,3 +225,22 @@
  .empire-army{min-width:76px}
  .region-troops{font-size:10px}
 }
+
+
+/* Merged territories: hide all internal sub-region outlines, including hover/selection. */
+.region-shape.merged-region,
+.region-shape.merged-region:hover,
+.region-shape.merged-region.selected,
+.region-shape.merged-region.controlled,
+.region-shape.merged-region.controlled:hover,
+.region-shape.merged-region.controlled.selected{
+  stroke:none!important;
+  stroke-width:0!important;
+  pointer-events:visiblePainted;
+  cursor:pointer;
+}
+.region-shape.merged-region.selected{
+  filter:drop-shadow(0 0 3px #ffe09a)!important;
+}
+.region-label{pointer-events:none!important}
+.resource-trade-hint{letter-spacing:1px;font-weight:800}
