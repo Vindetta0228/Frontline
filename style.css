@@ -126,3 +126,15 @@
  .army-movement .movement-icon{font-size:24px}
  .movement-route{stroke-width:5}
 }
+
+/* Carte : couleurs de factions contrastées et libellés calés sur la géométrie */
+.region-shape.own{stroke:#f2f7f4;stroke-width:1.7}
+.region-shape.enemy{stroke:#d9e1e6;stroke-width:1.35}
+.region-shape.neutral{fill:#657785;stroke:#9aabb4}
+.region-shape.controlled{filter:drop-shadow(0 0 2px #0b1118);stroke-width:2.1}
+.region-shape.controlled.own{stroke:#ffffff}
+.region-shape.controlled.enemy{stroke:#f4d2c9}
+.region-label{pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#101923;stroke-width:2.8px;stroke-linejoin:round}
+.region-name{fill:#fff;font-family:'DM Sans',sans-serif;font-weight:800;stroke:#101923;stroke-width:2.8px}
+.region-resource-bg{fill:#101923;fill-opacity:.94;stroke:#e6edf0;stroke-opacity:.8;stroke-width:.8}
+.region-resource{fill:#fff2cf;font:800 9px 'DM Sans',sans-serif;stroke:#101923;stroke-width:1.5px}
