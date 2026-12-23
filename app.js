@@ -304,7 +304,7 @@ function renderMap(){
   const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
   const yieldValue=Number(production[1]||0)*2,yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
-   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-22" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
+   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-31" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
    : '';
   return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+(production[1]*2)+'/min · '+troops+' soldats · +2 $/min</title></path>'+
    '<g class="region-label" transform="'+labelTransform+'"><text x="'+lx+'" y="'+(ly-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" x="'+lx+'" y="'+(ly+28)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text><text class="region-income" x="'+lx+'" y="'+(ly+40)+'">+$2/min</text></g>';
