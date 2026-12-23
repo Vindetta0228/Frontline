@@ -76,6 +76,9 @@ const MAP_SHAPES = {"Islande":"M132.4 184.8L131.0 185.5L138.4 188.2L135.4 194.2L
 const MAP_CENTERS = {"Islande":[86.9,215.8],"Irlande":[224.6,427.7],"Royaume-Uni":[312,430.4],"Norvège":[449.9,289.9],"Suède":[536.9,273.1],"Finlande":[683.6,221.4],"Portugal":[225.9,603.9],"Espagne":[284.7,604.9],"France":[367.3,523.5],"Belgique":[396,465.1],"Pays-Bas":[404,442.7],"Allemagne":[464.7,459.1],"Danemark":[456.9,381.3],"Pays baltes":[673.3,367.1],"Pologne":[592,443.8],"Biélorussie":[707.3,422],"Suisse":[438.8,519.5],"Tchéquie":[537.8,479.1],"Autriche":[532.2,508.2],"Italie":[504,574.1],"Hongrie":[588.5,516.6],"Croatie":[552,540.4],"Serbie":[610.7,557.5],"Grèce":[623.5,611.7],"Roumanie":[666.3,533.2],"Ukraine":[751.8,489.5],"Turquie":[802.7,619.8],"Russie":[860,356.7],"Slovaquie":[593.2,493.9],"Slovénie":[532,529.8],"Bosnie":[570.7,556.2],"Monténégro":[590.7,574.1],"Albanie":[600,592.9],"Macédoine":[622.7,588],"Bulgarie":[669.7,573.4],"Moldavie":[714.7,514.9]};
 const MAP_LABELS = {"Islande":"Islande","Irlande":"Irlande","Royaume-Uni":"R.-Uni","Norvège":"Norvège","Suède":"Suède","Finlande":"Finlande","Portugal":"Portugal","Espagne":"Espagne","France":"France","Belgique":"Belgique","Pays-Bas":"Pays-Bas","Allemagne":"Allemagne","Danemark":"Danemark","Pays baltes":"Baltes","Pologne":"Pologne","Biélorussie":"Biélor.","Suisse":"Suisse","Tchéquie":"Tchéquie","Autriche":"Autriche","Italie":"Italie","Hongrie":"Hongrie","Croatie":"Croatie","Serbie":"Serbie","Grèce":"Grèce","Roumanie":"Roumanie","Ukraine":"Ukraine","Turquie":"Turquie","Russie":"Russie","Slovaquie":"Slovaquie","Slovénie":"Slovénie","Bosnie":"Bosnie","Monténégro":"Montén.","Albanie":"Albanie","Macédoine":"Macéd.","Bulgarie":"Bulgarie","Moldavie":"Moldavie"};
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
+const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],['#b96b5d','#5686a8','#8a9b58','#9a78ad','#c08a4d','#4d9b91','#a65f88','#7c8fbd','#b28b62','#6b9b6e','#b86e75','#688d9f'][i%12]]));
+const REGION_SCALE = {'Islande':1.12,'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
+let localDemoAlliances=[];
 
 
 
@@ -142,7 +145,7 @@ const RECRUIT_COOLDOWN_MS=120000;
 function renderMap(){
  const svg=$('provinceMap');
  const paths=provinces.map(p=>{
-  const name=p[0],owner=ownerOf(name),cls=owner===userId?'own':owner?'enemy':'neutral';
+  const name=p[0],owner=ownerOf(name);
   const production=PRODUCTION[name],center=MAP_CENTERS[name]||[500,350],troops=localDemo?(localGarrisons[name]||0):(owner?60:0);
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name;
   const d=MAP_SHAPES[name]||'';
