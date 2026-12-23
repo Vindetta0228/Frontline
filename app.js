@@ -364,7 +364,7 @@ function resolveLocalBattles(){
  for(const battle of pendingBattles){
   if(Number(battle.resolve_at)>now){remaining.push(battle);continue;}
   const to=battle.to,attack=Number(battle.troops)||0,def=Number(localGarrisons[to]||0),fort=Number(localFortifications[to]||0);
-  const attackPower=attack*(.9+Math.random()*.2),defencePower=def*(.9+Math.random()*.2)*(1+fort*.35);
+  const attackPower=attack*(.9+Math.random()*.2),defencePower=def*1.35*(.9+Math.random()*.2)*(1+fort*.35);
   if(attackPower>defencePower){localOwners[to]=battle.attacker;localGarrisons[to]=Math.max(1,Math.floor(attack-def*.5));conqueredAt[to]=Date.now();toast(to+' conquise.');}
   else{localGarrisons[to]=Math.max(0,Math.floor(def-attack*.5));toast('Assaut repoussé à '+to+'.',true);}
  }
