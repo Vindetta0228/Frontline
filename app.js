@@ -147,10 +147,10 @@ function renderMap(){
  const paths=provinces.map(p=>{
   const name=p[0],owner=ownerOf(name);
   const production=PRODUCTION[name],center=MAP_CENTERS[name]||[500,350],troops=localDemo?(localGarrisons[name]||0):(owner?60:0);
-  const x=center[0],y=center[1],label=MAP_LABELS[name]||name;
-  const d=MAP_SHAPES[name]||'';
-  return '<path class="region-shape '+cls+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
-   '<g class="region-label"><text x="'+x+'" y="'+(y-4)+'" class="region-name">'+escapeHtml(label)+'</text><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-22)+'" y="'+(y+1)+'" width="13" height="13"/><text x="'+(x-6)+'" y="'+(y+10)+'" class="region-resource">+'+production[1]+' · ⚔'+troops+'</text></g>';
+  const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;
+  const transform='translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')';
+  return '<path class="region-shape'+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill="'+(COUNTRY_COLORS[name]||'#75899a')+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
+   '<g class="region-label"><text x="'+x+'" y="'+(y-5)+'" class="region-name">'+escapeHtml(label)+'</text><rect class="region-resource-bg" x="'+(x-31)+'" y="'+(y+1)+'" width="62" height="19" rx="5"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-28)+'" y="'+(y+2)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"/><text x="'+(x-8)+'" y="'+(y+14)+'" class="region-resource">+'+production[1]+' · ⚔'+troops+'</text></g>';
  }).join('');
  svg.innerHTML='<svg class="europe-svg" viewBox="0 0 1000 700" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+'</g></svg>';
  const mapSvg=svg.querySelector('svg');
