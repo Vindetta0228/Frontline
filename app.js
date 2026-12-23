@@ -10,7 +10,9 @@ let localDemo = false;
 let localOwners={}, localGarrisons={}, pendingMovements=[], conqueredAt={}, localDemoAlliances=[];
 // Expose shared state for map callbacks and inline browser handlers.
 window.localOwners=localOwners; window.localGarrisons=localGarrisons;
-let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0};
+let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0}, ownerColors={};
+const FACTION_COLORS=['#3978c6','#c34d4d','#39966a','#a16ac7','#d28a32','#269baf','#bd5b91','#7d8c3d','#5867a8','#a56d49'];
+function factionColor(owner){if(!owner)return '#75899a';if(ownerColors[owner])return ownerColors[owner];let h=0;for(const c of String(owner))h=(h*31+c.charCodeAt(0))>>>0;return FACTION_COLORS[h%FACTION_COLORS.length];}
 const RESOURCES = ['Nourriture','Bois','Fer','Charbon','Pétrole'];
 const RESOURCE_IMAGES = {Nourriture:'nourriture',Bois:'bois',Fer:'fer',Charbon:'charbon',Pétrole:'petrole'};
 const resourceImg = (resource) => `<img class="resource-icon" src="./assets/resources/${RESOURCE_IMAGES[resource]}.svg" alt="${resource}" loading="lazy">`;
@@ -185,7 +187,7 @@ function startMultiplayerTicker(){
 
 async function startGame(){
  if(!currentSession)return;
- if(localDemo){currentSession.status='active';currentSession.started_at=new Date().toISOString();demoPlayers.forEach(p=>p.cash=p.cash||12000);showView('game');renderMap();renderResources();startGameClock(currentSession.started_at);startLocalSimulation();toast('La partie commence !');return;}
+ if(localDemo){currentSession.status='active';currentSession.started_at=new Date().toISOString();ownerColors={[userId]:FACTION_COLORS[0],enemy:FACTION_COLORS[1]};demoPlayers.forEach(p=>p.cash=p.cash||12000);showView('game');renderMap();renderResources();startGameClock(currentSession.started_at);startLocalSimulation();toast('La partie commence !');return;}
  try{
   const {data,error}=await db.rpc('start_frontline_session',{p_session_id:currentSession.id,p_regions:regionConfig()});
   if(error)throw error;
@@ -206,7 +208,7 @@ function renderMap(){
   const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;
   const transform='translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')';
-  return '<path class="region-shape'+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill="'+(COUNTRY_COLORS[name]||'#75899a')+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
+  return '<path class="region-shape'+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill="'+(owner?factionColor(owner):'#75899a')+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
    '<g class="region-label"><text x="'+x+'" y="'+(y-5)+'" class="region-name">'+escapeHtml(label)+'</text><rect class="region-resource-bg" x="'+(x-31)+'" y="'+(y+1)+'" width="62" height="19" rx="5"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-28)+'" y="'+(y+2)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"/><text x="'+(x-8)+'" y="'+(y+14)+'" class="region-resource">+'+production[1]+' · ⚔'+troops+'</text></g>';
  }).join('');
  svg.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+'</g></svg>';
