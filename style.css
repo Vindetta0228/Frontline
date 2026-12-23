@@ -74,3 +74,8 @@
 .rules-content li{margin:4px 0}
 .quick-recruit button small{line-height:1.4}
 .build-panel button{max-width:100%;white-space:normal}
+
+/* Green outline marks every region owned by a faction. */
+.region-shape.controlled{stroke:#39e879;stroke-width:2.5;filter:drop-shadow(0 0 2px #39e87988)}
+.region-shape.controlled:hover{stroke:#8dffad;stroke-width:3}
+.region-shape.controlled.selected{stroke:#ffe09a;stroke-width:3.2;filter:drop-shadow(0 0 3px #39e87999) brightness(1.18)}
