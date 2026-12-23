@@ -183,3 +183,10 @@
 .cancel-assault:hover{background:#783b3e}
 .battle-card .cancel-assault{display:inline-block}
 .europe-svg{overflow:visible}
+
+
+/* Selected regions hide the former internal borders while keeping a subtle highlight */
+.region-shape.selected{stroke:var(--region-fill,#657785)!important;stroke-width:1.5!important;filter:drop-shadow(0 0 2px #f3c477)!important}
+.region-shape.merged-region.selected{stroke:none!important;filter:drop-shadow(0 0 2px #f3c477)!important}
+.region-resource.positive{fill:#63e28b!important;stroke:#102719;stroke-width:2.4px;paint-order:stroke}
+.region-resource.negative{fill:#ff7777!important;stroke:#351719;stroke-width:2.4px;paint-order:stroke}
