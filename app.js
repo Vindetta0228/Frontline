@@ -7,10 +7,10 @@ const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
 let localDemo = false;
-let localOwners={}, localGarrisons={}, pendingMovements=[], conqueredAt={}, localDemoAlliances=[];
+let localOwners={}, localGarrisons={}, pendingMovements=[], pendingBattles=[], conqueredAt={}, localDemoAlliances=[];
 // Expose shared state for map callbacks and inline browser handlers.
 window.localOwners=localOwners; window.localGarrisons=localGarrisons;
-let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0}, ownerColors={};
+let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0}, ownerColors={}, battleTicker=null;
 const FACTION_COLORS=['#3978c6','#c34d4d','#39966a','#a16ac7','#d28a32','#269baf','#bd5b91','#7d8c3d','#5867a8','#a56d49'];
 function factionColor(owner){if(!owner)return '#75899a';if(ownerColors[owner])return ownerColors[owner];let h=0;for(const c of String(owner))h=(h*31+c.charCodeAt(0))>>>0;return FACTION_COLORS[h%FACTION_COLORS.length];}
 const RESOURCES = ['Nourriture','Bois','Fer','Charbon','Pétrole'];
@@ -162,9 +162,11 @@ function regionConfig(){return Object.keys(PRODUCTION).map(name=>({name,producti
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
  const regions=state.regions||{},players=state.players||{};
- localOwners={};localGarrisons={};window.localOwners=localOwners;window.localGarrisons=localGarrisons;localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];
+ localOwners={};localGarrisons={};window.localOwners=localOwners;window.localGarrisons=localGarrisons;localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];pendingBattles=[];
  for(const [name,r] of Object.entries(regions)){localOwners[name]=r.owner;localGarrisons[name]=Number(r.troops||0);localFortifications[name]=Number(r.fort||0);localInfrastructure[name]=Number(r.infra||0);if(r.conquered_at)conqueredAt[name]=Number(r.conquered_at)*1000;}
- pendingMovements=(state.movements||[]).map(m=>({from:m.from,to:m.to,amount:Number(m.amount),arrivalAt:Number(m.arrival_at)*1000}));
+ pendingMovements=(state.movements||[]).map(m=>({from:m.from,to:m.to,amount:Number(m.amount),owner:m.owner,seaSeconds:Number(m.sea_seconds||0),arrivalAt:Number(m.arrival_at)*1000}));
+ pendingBattles=state.battles||[];
+ if(!battleTicker)battleTicker=setInterval(renderBattleAlerts,1000);
  ownerColors={};const playerEntries=Array.isArray(players)?players.map(p=>[p.user_id,p]):Object.entries(players);playerEntries.forEach(([key,p],i)=>{const id=p?.user_id||key;if(id)ownerColors[id]=p?.faction_color||FACTION_COLORS[i%FACTION_COLORS.length];});
  const me=Array.isArray(players)?players.find(p=>p.user_id===userId):players[userId];if(me&&currentPlayer){currentPlayer={...currentPlayer,...me,resources:{...me.resources}};currentPlayer.user_id=userId;}
  const startCountry=me?.start_country||Object.keys(regions).find(name=>regions[name]?.owner===userId)||'—';
@@ -218,11 +220,12 @@ function renderMap(){
   const transform='translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):'#657785';
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
+  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);
   const labelTransform=transform+' translate('+x+' '+y+') scale('+(1/mapZoom)+') translate('+(-x)+' '+(-y)+')';
   const labelMarkup=showResources
    ? '<rect class="region-resource-bg" x="'+(x-28)+'" y="'+(y+2)+'" width="56" height="17" rx="4"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-25)+'" y="'+(y+3)+'" width="14" height="14" preserveAspectRatio="xMidYMid meet"/><text x="'+(x-8)+'" y="'+(y+14)+'" class="region-resource">+'+production[1]+(showTroops?' · ⚔'+troops:'')+'</text>'
    : '';
-  return '<path class="region-shape '+relation+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" style="fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
+  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" style="fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
    '<g class="region-label" transform="'+labelTransform+'"><text x="'+x+'" y="'+(y-5)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'</g>';
  }).join('');
  const movementMarks=pendingMovements.map(m=>{const a=MAP_CENTERS[m.from],b=MAP_CENTERS[m.to];if(!a||!b)return '';const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;return '<g class="army-movement" pointer-events="none"><path class="movement-route" d="M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1]+'"/><circle class="movement-marker" cx="'+x+'" cy="'+y+'" r="17"/><text class="movement-icon" x="'+x+'" y="'+(y+5)+'">⚔</text><text class="movement-count" x="'+x+'" y="'+(y+29)+'">'+m.amount+'</text></g>';}).join('');
@@ -255,17 +258,39 @@ function updateProvincePanel(){
 function movementDuration(amount,from){const base=20+Math.ceil(amount/50)*10;const level=localInfrastructure[from]||0;return Math.max(8,Math.ceil(base*(level===2?.35:level===1?.65:1)));}
 function resolveMovement(m){
  const {to,amount}=m;
- if(areAllied(userId,ownerOf(to))){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast('Renfort accueilli chez votre allié en '+to+'.');}
- else if(ownerOf(to)===userId){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast('Renfort arrivé en '+to+'.');}
+ if(areAllied(m.owner||userId,ownerOf(to))||ownerOf(to)===(m.owner||userId)){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast('Renfort arrivé en '+to+'.');}
  else{
-  const defenders=localGarrisons[to]||0,fortLevel=localFortifications[to]||0,attackPower=amount*(.85+Math.random()*.3),defencePower=defenders*(.85+Math.random()*.3)*(1+fortLevel*.35);
-  if(attackPower>defencePower){localOwners[to]=userId;localGarrisons[to]=Math.max(1,Math.floor(amount-defenders*.55));conqueredAt[to]=Date.now();toast(to+' conquise. Recrutement bloqué pendant 2 minutes.');}
-  else{localGarrisons[to]=Math.max(0,Math.floor(defenders-amount*.55));toast('Attaque repoussée à '+to+'.',true);}
+  const attacker=m.owner||userId,existing=pendingBattles.find(b=>b.to===to&&b.attacker===attacker);
+  if(existing){existing.troops+=amount;existing.resolve_at=Math.floor(Date.now()/1000)+15;}
+  else pendingBattles.push({to,attacker,troops:amount,started_at:Math.floor(Date.now()/1000),resolve_at:Math.floor(Date.now()/1000)+15});
+  const total=pendingBattles.find(b=>b.to===to&&b.attacker===attacker)?.troops||amount;
+  toast('Assaut engagé sur '+to+' : '+total+' soldats. Résolution dans 15 s.');
  }
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
- renderMap();renderResources();
+ renderMap();renderResources();renderBattleAlerts();
 }
-function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendingMovements.filter(m=>m.arrivalAt<=now);pendingMovements=pendingMovements.filter(m=>m.arrivalAt>now);arrived.forEach(resolveMovement);updateProvincePanel();}
+function resolveLocalBattles(){
+ const now=Math.floor(Date.now()/1000),remaining=[];
+ for(const battle of pendingBattles){
+  if(Number(battle.resolve_at)>now){remaining.push(battle);continue;}
+  const to=battle.to,attack=Number(battle.troops)||0,def=Number(localGarrisons[to]||0),fort=Number(localFortifications[to]||0);
+  const attackPower=attack*(.9+Math.random()*.2),defencePower=def*(.9+Math.random()*.2)*(1+fort*.35);
+  if(attackPower>defencePower){localOwners[to]=battle.attacker;localGarrisons[to]=Math.max(1,Math.floor(attack-def*.5));conqueredAt[to]=Date.now();toast(to+' conquise.');}
+  else{localGarrisons[to]=Math.max(0,Math.floor(def-attack*.5));toast('Assaut repoussé à '+to+'.',true);}
+ }
+ pendingBattles=remaining;renderMap();renderResources();renderBattleAlerts();
+}
+function renderBattleAlerts(){
+ const host=$('battleAlerts');if(!host)return;
+ const now=Math.floor(Date.now()/1000);
+ const visible=(pendingBattles||[]).filter(b=>b.attacker===userId||ownerOf(b.to)===userId);
+ if(!visible.length){host.innerHTML='<div class="battle-empty">Aucun combat en cours</div>';return;}
+ host.innerHTML='<div class="battle-heading">COMBATS EN COURS</div>'+visible.map(b=>{
+  const attacker=b.attacker===userId,remaining=Math.max(0,Number(b.resolve_at)-now),defenders=Number(localGarrisons[b.to]||0);
+  return '<div class="battle-card '+(attacker?'battle-attack':'battle-defend')+'"><div class="battle-timer">'+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')+'</div><b>'+(attacker?'Assaut sur ':'Attaque reçue à ')+escapeHtml(b.to)+'</b><small>'+(attacker?'Vos troupes':'Troupes ennemies')+' : '+Number(b.troops||0)+' · Défense : '+defenders+'</small></div>';
+ }).join('');
+}
+function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendingMovements.filter(m=>m.arrivalAt<=now);pendingMovements=pendingMovements.filter(m=>m.arrivalAt>now);arrived.forEach(resolveMovement);resolveLocalBattles();updateProvincePanel();}
 function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);movementTicker=setInterval(movementTick,1000);}
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
@@ -282,16 +307,23 @@ function startLocalSimulation(){
  },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
+function seaRouteSeconds(from,to){
+ const a=MAP_CENTERS[from],b=MAP_CENTERS[to];if(!a||!b)return null;
+ const distance=Math.hypot(a[0]-b[0],a[1]-b[1]);if(distance>235)return null;
+ return Math.max(20,Math.ceil(25+distance*0.42));
+}
 async function moveArmyBetween(from,to,amount){
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
- if(!localDemo){await multiplayerAction('move',{from,to,amount});return;}
- if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
- if(!(ADJACENCY[from]||[]).includes(to)){toast(to+' n’est pas une région voisine de '+from+'.',true);return;}
+ const land=(ADJACENCY[from]||[]).includes(to),seaSeconds=land?0:seaRouteSeconds(from,to);
+ if(!land&&seaSeconds===null){toast('Cette région est trop éloignée par la mer.',true);return;}
+ if(ownerOf(from)!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
+ if(!localDemo){await multiplayerAction('move',{from,to,amount,sea_seconds:seaSeconds});return;}
  if((localGarrisons[from]||0)<amount){toast('Garnison insuffisante.',true);return;}
  const fuelCost=Math.ceil(amount/50);if((currentPlayer.resources.Pétrole||0)<fuelCost){toast('Pétrole insuffisant : '+fuelCost+' unité(s) nécessaires.',true);return;}
- currentPlayer.resources.Pétrole-=fuelCost;localGarrisons[from]-=amount;const seconds=movementDuration(amount,from);
- pendingMovements.push({from,to,amount,arrivalAt:Date.now()+seconds*1000});
- toast('Ordre envoyé : '+amount+' soldats en marche vers '+to+' · arrivée dans '+seconds+' s.');renderMap();movementTick();
+ currentPlayer.resources.Pétrole-=fuelCost;localGarrisons[from]-=amount;
+ const seconds=movementDuration(amount,from)+seaSeconds;
+ pendingMovements.push({from,to,amount,owner:userId,seaSeconds,arrivalAt:Date.now()+seconds*1000});
+ toast('Ordre envoyé : '+amount+' soldats vers '+to+(seaSeconds?' · traversée maritime':'')+' · arrivée dans '+seconds+' s.');renderMap();movementTick();
 }
 function finishLocalGame(){
  if(!localDemo)return;const owned=Object.values(localOwners).filter(v=>v===userId).length;
