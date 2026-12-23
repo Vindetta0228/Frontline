@@ -264,3 +264,5 @@
 .available-attack-line.sea{stroke:#73d8ed;stroke-dasharray:3 7}
 .available-attack-route circle{fill:#f6d36d;stroke:#10212c;stroke-width:2}
 .available-attack-route:has(.sea) circle{fill:#73d8ed}
+
+.cash-resource .empire-net{display:block;font-size:10px;font-weight:800;margin-top:3px;white-space:nowrap;color:#62df8a}
