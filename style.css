@@ -312,3 +312,11 @@
 .region-shape.priority-region{stroke:#fff1c8!important;stroke-width:3.2px!important;filter:drop-shadow(0 0 3px #08131d)!important;fill-opacity:1!important;}
 .resource-marker{opacity:1;filter:drop-shadow(0 2px 3px #071018);}
 .resource-marker .region-resource,.resource-marker .region-troops{paint-order:stroke;}
+
+
+/* Compact markers for the regular detailed map cells. */
+.europe-svg.detailed-map .resource-marker image{width:13px!important;height:13px!important}
+.europe-svg.detailed-map .region-resource{font-size:9px!important;stroke-width:1.6px!important}
+.europe-svg.detailed-map .region-troops{font-size:7px!important;stroke-width:1.7px!important}
+.europe-svg.detailed-map .region-fort{font-size:12px!important}
+.europe-svg.detailed-map .region-artillery{font-size:12px!important}
