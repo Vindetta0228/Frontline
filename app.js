@@ -177,7 +177,7 @@ async function multiplayerAction(action,payload={}){
 }
 function startMultiplayerTicker(){
  if(multiplayerTicker)clearInterval(multiplayerTicker);
- multiplayerTicker=setInterval(()=>{if(!localDemo&&currentSession?.status==='active')multiplayerAction('tick').catch(e=>console.error(e));},3000);
+ multiplayerTicker=setInterval(()=>{if(!localDemo&&currentSession?.status==='active')db.rpc('frontline_tick',{p_session_id:currentSession.id}).then(({data,error})=>{if(error)throw error;applyMultiplayerState(data);}).catch(e=>console.error(e));},3000);
 }
 
 async function startGame(){
@@ -222,14 +222,14 @@ function updateProvincePanel(){
  const name=selectedProvince,p=provinces.find(x=>x[0]===name)||provinces[0],owner=ownerOf(name),prod=PRODUCTION[name];
  $('provinceName').textContent=name;$('provinceOwner').textContent=owner===userId?'Votre territoire':owner?'Territoire adverse':'Territoire neutre';
  $('provinceProduction').textContent=RESOURCE_MARKS[prod[0]]+' '+prod[0]+' +'+prod[1]+'/min';
- $('provinceGarrison').textContent=(localDemo?(localGarrisons[name]||0):(owner?60:0))+' soldats';
+ $('provinceGarrison').textContent=((localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0))+' soldats';
  $('provinceFort').textContent=(localFortifications[name]||0)?'Niveau '+localFortifications[name]+' · défense +'+(localFortifications[name]*35)+' %':'Aucun';
  $('provinceInfra').textContent=(localInfrastructure[name]||0)===2?'Chemin de fer':(localInfrastructure[name]||0)===1?'Route':'Aucune';
  const movement=pendingMovements.find(m=>m.from===name||m.to===name);
  $('movementStatus').textContent=movement?movement.amount+' soldats · '+(movement.from===name?'vers '+movement.to:'depuis '+movement.from)+' · '+Math.max(0,Math.ceil((movement.arrivalAt-Date.now())/1000))+' s':'Aucun mouvement en cours';
  const cooldown=conqueredAt[name]?Math.max(0,RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[name])):0;
  $('recruitStatus').textContent=owner!==userId?'Région non contrôlée':cooldown>0?'Disponible dans '+Math.floor(cooldown/60000)+':'+String(Math.ceil(cooldown%60000/1000)).padStart(2,'0'):'Disponible';
- $('recruitBtn').disabled=!localDemo||owner!==userId||cooldown>0;
+ $('recruitBtn').disabled=(!localDemo&&!multiplayerState)||owner!==userId||cooldown>0;
  $('recruitBtn').textContent=cooldown>0?'Recrutement temporairement bloqué':'Recruter 25 soldats · 150 $';
 }
 function movementDuration(amount,from){const base=20+Math.ceil(amount/50)*10;const level=localInfrastructure[from]||0;return Math.max(8,Math.ceil(base*(level===2?.35:level===1?.65:1)));}
@@ -262,7 +262,7 @@ function startLocalSimulation(){
  },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
-async function moveArmyBetween(from,to,amount){
+async async function moveArmyBetween(from,to,amount){
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
  if(!localDemo){await multiplayerAction('move',{from,to,amount});return;}
  if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
