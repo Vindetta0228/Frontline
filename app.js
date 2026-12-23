@@ -79,6 +79,21 @@ const MAP_LABELS = {"Islande":"Islande","Irlande":"Irlande","Royaume-Uni":"R.-Un
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
 const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],["#c66b62","#4f83b5","#7d9d4c","#9a72b0","#d08a42","#3d9b91","#bd6389","#6e83c1","#b28a5c","#5c9b6d","#cf6d78","#568ca1","#a4a944","#7b6bca","#d17a53","#4d9a70","#9c5e9e","#7c9aab","#d0a04b","#5481a1","#9e774e","#679b8b","#bb6c5a","#7583a9","#a0a85a","#8c6b8f","#d07f8b","#4d8fba","#b18b43","#5e9c9b","#9c6c51","#7a9a60","#ad6c9b","#6581a6","#c18a68","#648f73"][i]]));
 const REGION_SCALE = {'Islande':1.12,'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
+
+function mergeMapGroup(label,members,resource,center,color){
+ const indices=members.map(n=>provinces.findIndex(p=>p[0]===n)).filter(i=>i>=0),insertAt=Math.min(...indices);
+ const combinedPath=members.map(n=>MAP_SHAPES[n]||'').filter(Boolean).join(' ');
+ MAP_SHAPES[label]=combinedPath;MAP_CENTERS[label]=center;MAP_LABELS[label]=label;REGION_SCALE[label]=1;COUNTRY_COLORS[label]=color;
+ const rate=members.reduce((sum,n)=>sum+(PRODUCTION[n]?.[0]===resource?PRODUCTION[n][1]:0),0)||1;PRODUCTION[label]=[resource,rate];
+ const neighbours=[...new Set(members.flatMap(n=>ADJACENCY[n]||[]).filter(n=>!members.includes(n)))];
+ ADJACENCY[label]=neighbours;
+ for(const [name,list] of Object.entries(ADJACENCY)){if(members.includes(name))continue;ADJACENCY[name]=[...new Set(list.map(n=>members.includes(n)?label:n))].filter(n=>n!==name);}
+ members.forEach(n=>{delete MAP_SHAPES[n];delete MAP_CENTERS[n];delete MAP_LABELS[n];delete REGION_SCALE[n];delete COUNTRY_COLORS[n];delete PRODUCTION[n];delete ADJACENCY[n];});
+ for(let i=indices.length-1;i>=0;i--)provinces.splice(indices[i],1);
+ provinces.splice(insertAt,0,[label,'neutral','']);
+}
+mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
+mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
 let localDemoAlliances=[];
 
 
@@ -120,7 +135,7 @@ function startDemo(nickname,host,code){
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
  localPrices={...DEMO_PRICES};
- localDemoAlliances=[];localFortifications={};localInfrastructure={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Belgique':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Serbie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai','Croatie':'demo-ai'};
+ localDemoAlliances=[];localFortifications={};localInfrastructure={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
  localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));pendingMovements=[];conqueredAt={};
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
