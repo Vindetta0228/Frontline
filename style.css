@@ -91,7 +91,7 @@
  .game-head h1{font-size:25px;margin:0}
  .game-head .eyebrow{font-size:8px}
  .game-identity{margin-left:auto}
- .resource-bar{position:fixed;z-index:30;left:0;top:48px;bottom:0;width:76px;margin:0;padding:12px 7px;background:#111e28;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px;overflow:auto}
+ .resource-bar{position:fixed;z-index:30;left:0;top:172px;bottom:0;width:76px;margin:0;padding:12px 7px;background:#111e28;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px;overflow:auto}
  .resource-bar>div{padding:9px 5px;text-align:center;border-radius:6px}
  .resource-bar small{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:7px;letter-spacing:0}
  .resource-bar .resource-icon{width:24px;height:24px}
@@ -99,7 +99,7 @@
  .tabs{position:fixed;z-index:31;left:0;top:48px;width:76px;height:120px;margin:0;padding:0 5px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;background:#111e28}
  .tab{padding:11px 3px;font-size:10px;border-bottom:0;border-left:3px solid transparent;text-align:center}
  .tab.active{border-left-color:var(--accent);background:#1c2d39}
- #tab-map.active{flex:1;min-height:0;overflow:hidden}
+ #tab-map.active{display:block;flex:1;min-height:0;overflow:hidden}
  .map-layout{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:0;align-items:stretch}
  .map-panel{height:100%;padding:10px 12px;border:0;border-radius:0;background:#10232d;box-shadow:none;display:flex;flex-direction:column;min-height:0}
  .map-topline{min-height:20px}
