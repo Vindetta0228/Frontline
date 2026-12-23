@@ -283,9 +283,16 @@ function resolveLocalBattles(){
 function renderBattleAlerts(){
  const host=$('battleAlerts');if(!host)return;
  const now=Math.floor(Date.now()/1000);
- const visible=(pendingBattles||[]).filter(b=>b.attacker===userId||ownerOf(b.to)===userId);
- if(!visible.length){host.innerHTML='<div class="battle-empty">Aucun combat en cours</div>';return;}
- host.innerHTML='<div class="battle-heading">COMBATS EN COURS</div>'+visible.map(b=>{
+ const battles=(pendingBattles||[]).filter(b=>b.attacker===userId||ownerOf(b.to)===userId);
+ const moving=(pendingMovements||[]).filter(m=>m.owner===userId||ownerOf(m.to)===userId);
+ if(!battles.length&&!moving.length){host.innerHTML='<div class="battle-empty">Aucun combat ni assaut en approche</div>';return;}
+ host.innerHTML='<div class="battle-heading">COMBATS ET ASSAUTS À VENIR</div>'+
+ moving.map(m=>{
+  const attacker=m.owner===userId,remaining=Math.max(0,Math.ceil((Number(m.arrivalAt||0)-Date.now())/1000));
+  const friendly=ownerOf(m.to)===m.owner;
+  return '<div class="battle-card '+(attacker?'battle-attack':'battle-defend')+'"><div class="battle-timer">'+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')+'</div><b>'+(friendly?'Renfort en route vers ':'Assaut en approche de ')+escapeHtml(m.to)+'</b><small>'+(attacker?'Vos troupes':'Troupes ennemies')+' : '+Number(m.amount||0)+' · Arrivée estimée</small></div>';
+ }).join('')+
+ battles.map(b=>{
   const attacker=b.attacker===userId,remaining=Math.max(0,Number(b.resolve_at)-now),defenders=Number(localGarrisons[b.to]||0);
   return '<div class="battle-card '+(attacker?'battle-attack':'battle-defend')+'"><div class="battle-timer">'+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')+'</div><b>'+(attacker?'Assaut sur ':'Attaque reçue à ')+escapeHtml(b.to)+'</b><small>'+(attacker?'Vos troupes':'Troupes ennemies')+' : '+Number(b.troops||0)+' · Défense : '+defenders+'</small></div>';
  }).join('');
