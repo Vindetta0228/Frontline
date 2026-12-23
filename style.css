@@ -37,3 +37,21 @@
 .market-row .commodity{display:inline-flex;align-items:center;gap:8px}
 .market-row .resource-icon{width:28px;height:28px}
 @media(max-width:460px){.resource-icon{width:19px;height:19px}.market-row .resource-icon{width:24px;height:24px}}
+
+/* Carte : pays en couleurs fixes et icônes de ressources lisibles */
+.region-shape{stroke:#dbe2df;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .12s,stroke-width .12s}
+.region-shape:hover{filter:brightness(1.22);stroke:#fff;stroke-width:2}
+.region-shape.selected{stroke:#ffe09a;stroke-width:3;filter:brightness(1.18)}
+.region-resource-bg{fill:#101923;fill-opacity:.88;stroke:#d6e0df;stroke-opacity:.55;stroke-width:.7}
+.region-resource{fill:#fff1cf;font:800 10px 'DM Sans',sans-serif;stroke:#101923;stroke-width:1.2px}
+.diplomacy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.diplomacy-row:last-child{border-bottom:0}
+.diplomacy-row>div{min-width:0}
+.diplomacy-row b,.diplomacy-row small{display:block}
+.diplomacy-row b{font-size:13px}
+.diplomacy-row small{font-size:10px;color:var(--muted);margin-top:4px}
+.alliance-status{font-size:10px;font-weight:700;white-space:nowrap}
+.alliance-status.accepted{color:var(--green)}
+.alliance-status.pending{color:var(--accent)}
+.alliance-status.rejected{color:var(--muted)}
+@media(max-width:520px){.diplomacy-row{align-items:flex-start;flex-direction:column}.diplomacy-row .btn{width:100%}}
