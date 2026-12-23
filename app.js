@@ -147,7 +147,7 @@ function renderMap(){
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name;
   const d=MAP_SHAPES[name]||'';
   return '<path class="region-shape '+cls+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
-   '<g class="region-label"><text x="'+x+'" y="'+(y-4)+'" class="region-name">'+escapeHtml(label)+'</text><text x="'+x+'" y="'+(y+10)+'" class="region-resource">'<image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-22)+'" y="'+(y+1)+'" width="13" height="13"/>'+' +'+production[1]+' · ⚔'+troops+'</text></g>';
+   '<g class="region-label"><text x="'+x+'" y="'+(y-4)+'" class="region-name">'+escapeHtml(label)+'</text><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-22)+'" y="'+(y+1)+'" width="13" height="13"/><text x="'+(x-6)+'" y="'+(y+10)+'" class="region-resource">+'+production[1]+' · ⚔'+troops+'</text></g>';
  }).join('');
  svg.innerHTML='<svg class="europe-svg" viewBox="0 0 1000 700" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+'</g></svg>';
  const mapSvg=svg.querySelector('svg');
