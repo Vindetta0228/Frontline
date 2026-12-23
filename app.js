@@ -194,7 +194,7 @@ function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+
 function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
 function ownerOf(name){return localDemo||multiplayerState?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
 let dragState=null;
-let pendingMovements=[], conqueredAt={}, movementTicker=null;
+let movementTicker=null;
 const RECRUIT_COOLDOWN_MS=120000;
 function renderMap(){
  const svg=$('provinceMap');
