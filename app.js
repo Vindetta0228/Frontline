@@ -5,27 +5,47 @@ const configured = SUPABASE_URL.includes('.supabase.co') && !SUPABASE_URL.includ
 const db = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
-let side = 'buy', selectedProvince = 'Bavière', timerInterval = null, endAt = null;
+let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
 let localDemo = false;
 const RESOURCES = ['Nourriture','Bois','Fer','Charbon','Pétrole'];
 const ICONS = {Nourriture:'🌾',Bois:'🪵',Fer:'⛓️',Charbon:'⚫',Pétrole:'🛢️'};
 const DEMO_PRICES = {Nourriture:8.5,Bois:6.2,Fer:12,Charbon:9.4,Pétrole:18.6};
 const provinces = [
- ['Bavière','own','Fer +2/min'],['Prusse','enemy','Charbon +2/min'],['Bohême','neutral','Bois +2/min'],['Saxe','enemy','Nourriture +2/min'],
- ['Autriche','neutral','Fer +1/min'],['Bade','own','Nourriture +2/min'],['Silésie','enemy','Charbon +3/min'],['Tyrol','neutral','Pétrole +1/min'],
- ['Moravie','neutral','Bois +1/min'],['Franconie','own','Nourriture +1/min'],['Brandebourg','enemy','Fer +2/min'],['Suisse','neutral','Bois +1/min']
+ ['Islande','neutral','Pétrole +1/min'],['Irlande','neutral','Nourriture +1/min'],['Royaume-Uni','enemy','Charbon +2/min'],['Norvège','neutral','Bois +2/min'],
+ ['Suède','enemy','Fer +2/min'],['Finlande','neutral','Bois +1/min'],['Portugal','neutral','Nourriture +1/min'],['Espagne','own','Nourriture +2/min'],
+ ['France','own','Fer +2/min'],['Belgique','own','Charbon +1/min'],['Pays-Bas','neutral','Nourriture +1/min'],['Allemagne','own','Fer +3/min'],
+ ['Danemark','neutral','Nourriture +1/min'],['Pays baltes','neutral','Bois +1/min'],['Pologne','enemy','Charbon +2/min'],['Biélorussie','neutral','Bois +1/min'],
+ ['Suisse','neutral','Fer +1/min'],['Tchéquie','neutral','Fer +1/min'],['Autriche','neutral','Fer +1/min'],['Italie','own','Nourriture +2/min'],
+ ['Hongrie','neutral','Nourriture +1/min'],['Croatie','neutral','Bois +1/min'],['Serbie','enemy','Fer +1/min'],['Grèce','neutral','Nourriture +1/min'],
+ ['Roumanie','neutral','Pétrole +1/min'],['Ukraine','enemy','Charbon +3/min'],['Turquie','neutral','Pétrole +2/min']
 ];
 let demoPlayers = [], demoOrders = [];
 let localOwners = {}, localGarrisons = {}, localPrices = {...DEMO_PRICES};
 let productionTimer = null, localGameTick = null;
-const PRODUCTION = {Bavière:['Fer',2],Prusse:['Charbon',2],Bohême:['Bois',2],Saxe:['Nourriture',2],Autriche:['Fer',1],Bade:['Nourriture',2],Silésie:['Charbon',3],Tyrol:['Pétrole',1],Moravie:['Bois',1],Franconie:['Nourriture',1],Brandebourg:['Fer',2],Suisse:['Bois',1]};
+const PRODUCTION = {
+ 'Islande':['Pétrole',1],'Irlande':['Nourriture',1],'Royaume-Uni':['Charbon',2],'Norvège':['Bois',2],'Suède':['Fer',2],'Finlande':['Bois',1],
+ 'Portugal':['Nourriture',1],'Espagne':['Nourriture',2],'France':['Fer',2],'Belgique':['Charbon',1],'Pays-Bas':['Nourriture',1],'Allemagne':['Fer',3],
+ 'Danemark':['Nourriture',1],'Pays baltes':['Bois',1],'Pologne':['Charbon',2],'Biélorussie':['Bois',1],'Suisse':['Fer',1],'Tchéquie':['Fer',1],
+ 'Autriche':['Fer',1],'Italie':['Nourriture',2],'Hongrie':['Nourriture',1],'Croatie':['Bois',1],'Serbie':['Fer',1],'Grèce':['Nourriture',1],
+ 'Roumanie':['Pétrole',1],'Ukraine':['Charbon',3],'Turquie':['Pétrole',2]
+};
 const ADJACENCY = {
- 'Bavière':['Prusse','Bohême','Bade','Autriche'],'Prusse':['Bavière','Saxe','Silésie'],
- 'Bohême':['Bavière','Saxe','Autriche','Moravie'],'Saxe':['Prusse','Bohême','Silésie','Brandebourg'],
- 'Autriche':['Bavière','Bohême','Moravie','Tyrol'],'Bade':['Bavière','Franconie','Suisse'],
- 'Silésie':['Prusse','Saxe','Brandebourg','Moravie'],'Tyrol':['Autriche','Suisse'],
- 'Moravie':['Bohême','Autriche','Silésie'],'Franconie':['Bade','Brandebourg'],
- 'Brandebourg':['Saxe','Silésie','Franconie'],'Suisse':['Bade','Tyrol']
+ 'Islande':['Norvège'],'Irlande':['Royaume-Uni'],'Royaume-Uni':['Irlande','Norvège','Belgique'],
+ 'Norvège':['Royaume-Uni','Suède','Danemark'],'Suède':['Norvège','Finlande','Danemark','Pays baltes'],'Finlande':['Suède','Pays baltes'],
+ 'Portugal':['Espagne'],'Espagne':['Portugal','France'],'France':['Espagne','Belgique','Suisse','Italie','Allemagne'],
+ 'Belgique':['France','Royaume-Uni','Pays-Bas','Allemagne'],'Pays-Bas':['Belgique','Allemagne'],'Allemagne':['France','Belgique','Pays-Bas','Danemark','Pologne','Tchéquie','Suisse'],
+ 'Danemark':['Allemagne','Norvège','Suède'],'Pays baltes':['Suède','Finlande','Pologne','Biélorussie'],'Pologne':['Allemagne','Pays baltes','Biélorussie','Ukraine','Tchéquie'],
+ 'Biélorussie':['Pays baltes','Pologne','Ukraine'],'Suisse':['France','Allemagne','Italie','Autriche'],'Tchéquie':['Allemagne','Pologne','Autriche'],
+ 'Autriche':['Suisse','Tchéquie','Italie','Hongrie'],'Italie':['France','Suisse','Autriche','Croatie'],'Hongrie':['Autriche','Croatie','Serbie','Roumanie'],
+ 'Croatie':['Italie','Hongrie','Serbie'],'Serbie':['Croatie','Hongrie','Roumanie','Grèce'],'Grèce':['Serbie','Turquie'],
+ 'Roumanie':['Ukraine','Hongrie','Serbie'],'Ukraine':['Pologne','Biélorussie','Roumanie','Turquie'],'Turquie':['Ukraine','Grèce']
+};
+const MAP_POSITIONS = {
+ 'Islande':[13,17],'Irlande':[19,39],'Royaume-Uni':[28,43],'Norvège':[48,14],'Suède':[59,19],'Finlande':[72,20],
+ 'Portugal':[17,72],'Espagne':[27,69],'France':[38,56],'Belgique':[43,45],'Pays-Bas':[47,39],'Allemagne':[53,48],
+ 'Danemark':[53,33],'Pays baltes':[68,34],'Pologne':[64,46],'Biélorussie':[78,39],'Suisse':[45,60],'Tchéquie':[57,53],
+ 'Autriche':[59,61],'Italie':[51,73],'Hongrie':[66,59],'Croatie':[62,69],'Serbie':[70,69],'Grèce':[70,84],
+ 'Roumanie':[77,61],'Ukraine':[84,48],'Turquie':[84,79]
 };
 
 
@@ -66,7 +86,7 @@ function startDemo(nickname,host,code){
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
  localPrices={...DEMO_PRICES};
- localOwners={Bavière:userId,Bade:userId,Franconie:userId,Prusse:'demo-ai',Saxe:'demo-ai',Silésie:'demo-ai'};
+ localOwners={'Espagne':userId,'France':userId,'Belgique':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Serbie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
  localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
@@ -86,20 +106,27 @@ async function startGame(){if(!currentSession)return;if(localDemo){currentSessio
 function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+3600000;if(timerInterval)clearInterval(timerInterval);const tick=()=>{const left=Math.max(0,endAt-Date.now());$('timer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;if(left===0){clearInterval(timerInterval);if(localDemo)finishLocalGame();toast('Fin de partie !');}};tick();timerInterval=setInterval(tick,1000);renderResources();renderMap();refreshMarket();}
 function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${ICONS[r]} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
 function ownerOf(name){return localDemo?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
+let dragState=null;
 function renderMap(){
- $('provinceMap').innerHTML=provinces.map((p,i)=>{const owner=localDemo?localOwners[p[0]]:p[1]==='own'?userId:p[1]==='enemy'?'enemy':null;const cls=owner===userId?'own':owner?'enemy':'neutral';return `<button class="province ${cls} ${selectedProvince===p[0]?'selected':''}" data-province="${p[0]}" style="--i:${i}"><b>${p[0]}</b><small>${owner===userId?'À VOUS':owner?'ENNEMI':'NEUTRE'}</small></button>`;}).join('');
- document.querySelectorAll('.province').forEach(b=>b.addEventListener('click',()=>selectProvince(b.dataset.province)));
+ $('provinceMap').innerHTML=provinces.map((p)=>{const name=p[0],owner=localDemo?localOwners[name]:p[1]==='own'?userId:p[1]==='enemy'?'enemy':null;const cls=owner===userId?'own':owner?'enemy':'neutral';const pos=MAP_POSITIONS[name]||[50,50];const troops=localDemo?(localGarrisons[name]||0):(owner?80:0);return `<button type="button" class="province ${cls} ${selectedProvince===name?'selected':''}" data-province="${name}" style="left:${pos[0]}%;top:${pos[1]}%" aria-label="${name}, ${troops} soldats"><b>${name}</b><small>${owner===userId?'VOUS':owner?'ADVERSE':'NEUTRE'}</small><span class="province-troops">⚔ ${troops}</span></button>`;}).join('');
+ document.querySelectorAll('.province').forEach(b=>{
+  b.addEventListener('click',()=>selectProvince(b.dataset.province));
+  b.addEventListener('pointerdown',e=>{const from=b.dataset.province;if(ownerOf(from)!==userId)return;dragState={from,x:e.clientX,y:e.clientY,moved:false};b.classList.add('dragging');});
+  b.addEventListener('pointermove',e=>{if(dragState&&dragState.from===b.dataset.province&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
+  b.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,to=b.dataset.province;const moved=dragState.moved;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));dragState=null;if(moved&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}});
+  b.addEventListener('pointercancel',()=>{dragState=null;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));});
+ });
  const ownNames=Object.keys(PRODUCTION).filter(n=>ownerOf(n)===userId);
  $('moveFrom').innerHTML=ownNames.map(n=>`<option>${n}</option>`).join('')||'<option value="">Aucune province</option>';
  $('moveTo').innerHTML=Object.keys(PRODUCTION).map(n=>`<option>${n}</option>`).join('');
  if(!ownNames.includes($('moveFrom').value))$('moveFrom').value=ownNames[0]||'';
- selectProvince(selectedProvince,false);
+ selectProvince(selectedProvince in PRODUCTION?selectedProvince:(ownNames[0]||'France'),false);
 }
 function selectProvince(name,rerender=true){
  selectedProvince=name;const p=provinces.find(x=>x[0]===name)||provinces[0];const owner=ownerOf(name);
  $('provinceName').textContent=p[0];$('provinceOwner').textContent=owner===userId?'Votre territoire':owner?'Territoire adverse':'Territoire neutre';
  const prod=PRODUCTION[name];$('provinceProduction').textContent=`${prod[0]} +${prod[1]}/min`;
- $('provinceGarrison').textContent=`${localDemo?(localGarrisons[name]||0):(p[1]==='own'?120:p[1]==='enemy'?80:0)} soldats`;
+ $('provinceGarrison').textContent=`${localDemo?(localGarrisons[name]||0):(owner?80:0)} soldats`;
  if(rerender)document.querySelectorAll('.province').forEach(b=>b.classList.toggle('selected',b.dataset.province===name));
 }
 function startLocalSimulation(){
@@ -107,12 +134,11 @@ function startLocalSimulation(){
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}renderResources();},30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
-function moveArmy(){
- if(!localDemo){toast('Les ordres militaires en ligne seront activés dans le prochain déploiement.',true);return;}
- const from=$('moveFrom').value,to=$('moveTo').value,amount=Math.floor(Number($('moveAmount').value));
- if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Choisissez deux provinces et un nombre de soldats valide.',true);return;}
- if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette province.',true);return;}
- if(!(ADJACENCY[from]||[]).includes(to)){toast('Ces provinces ne sont pas voisines.',true);return;}
+function moveArmyBetween(from,to,amount){
+ if(!localDemo){toast('Les ordres militaires en ligne ne sont pas encore synchronisés entre joueurs.',true);return;}
+ if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
+ if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
+ if(!(ADJACENCY[from]||[]).includes(to)){toast(`${to} n'est pas voisine de ${from}.`,true);return;}
  if((localGarrisons[from]||0)<amount){toast('Garnison insuffisante.',true);return;}
  localGarrisons[from]-=amount;
  if(localOwners[to]===userId){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast(`${amount} soldats déplacés vers ${to}.`);}
@@ -123,6 +149,10 @@ function moveArmy(){
  }
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
  $('armyCount').textContent=currentPlayer.soldiers;renderMap();renderResources();
+}
+function moveArmy(){
+ const from=$('moveFrom').value,to=$('moveTo').value,amount=Math.floor(Number($('moveAmount').value));
+ moveArmyBetween(from,to,amount);
 }
 function finishLocalGame(){
  if(!localDemo)return;const owned=Object.values(localOwners).filter(v=>v===userId).length;
