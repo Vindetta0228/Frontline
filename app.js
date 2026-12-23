@@ -213,9 +213,9 @@ function startLocalSimulation(){
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
   for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
-  const foodDue=troops*0.05,food=currentPlayer.resources.Nourriture||0;
+  const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
-  else{currentPlayer.resources.Nourriture=0;let shortage=foodDue-food;const losses=Math.min(troops,Math.max(1,Math.ceil(shortage*20)));let left=losses;
+  else{currentPlayer.resources.Nourriture=0;let shortage=foodDue-food;const losses=Math.min(troops,Math.max(1,Math.ceil(troops*0.02)));let left=losses;
    for(const [province,owner] of Object.entries(localOwners)){if(owner===userId&&left>0){const loss=Math.min(localGarrisons[province]||0,left);localGarrisons[province]-=loss;left-=loss;}}
    currentPlayer.soldiers=Math.max(0,troops-losses);toast('Pénurie de nourriture : '+losses+' soldats perdus.',true);renderMap();
   }
