@@ -150,11 +150,50 @@ async function refreshLobby(){
  const isHost=currentSession.host_user_id===userId; $('startBtn').style.display=isHost?'block':'none'; $('startHint').textContent=isHost?'Vous pouvez lancer la partie.':'En attente du lancement par l’organisateur.';
 }
 function escapeHtml(s=''){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function subscribeSession(){if(!db||!currentSession)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel('session-'+currentSession.id).on('postgres_changes',{event:'*',schema:'public',table:'game_players',filter:`session_id=eq.${currentSession.id}`},()=>{refreshLobby();refreshDiplomacy();}).on('postgres_changes',{event:'*',schema:'public',table:'game_sessions',filter:`id=eq.${currentSession.id}`},async()=>{const {data}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(data){currentSession=data;if(data.status==='active'){showView('game');startGameClock(data.started_at);}refreshLobby();}}).on('postgres_changes',{event:'*',schema:'public',table:'market_orders',filter:`session_id=eq.${currentSession.id}`},refreshMarket).on('postgres_changes',{event:'*',schema:'public',table:'game_alliances',filter:`session_id=eq.${currentSession.id}`},refreshDiplomacy).subscribe();}
-async function startGame(){if(!currentSession)return;if(localDemo){currentSession.status='active';currentSession.started_at=new Date().toISOString();demoPlayers.forEach(p=>p.cash=p.cash||12000);showView('game');renderMap();renderResources();startGameClock(currentSession.started_at);startLocalSimulation();toast('La partie commence !');return;}try{const {error}=await db.rpc('start_game_session',{p_session_id:currentSession.id});if(error)throw error;showView('game');renderMap();renderResources();toast('La partie commence !');}catch(e){toast(e.message,true);}}
+function subscribeSession(){if(!db||!currentSession)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel('session-'+currentSession.id).on('postgres_changes',{event:'*',schema:'public',table:'game_players',filter:`session_id=eq.${currentSession.id}`},()=>{refreshLobby();refreshDiplomacy();}).on('postgres_changes',{event:'*',schema:'public',table:'game_sessions',filter:`id=eq.${currentSession.id}`},async()=>{const {data}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(data){currentSession=data;if(data.status==='active'){showView('game');startGameClock(data.started_at);refreshMultiplayerState();startMultiplayerTicker();}refreshLobby();}}).on('postgres_changes',{event:'*',schema:'public',table:'frontline_states',filter:`session_id=eq.${currentSession.id}`},payload=>{if(payload.new?.state)applyMultiplayerState(payload.new.state);}).on('postgres_changes',{event:'*',schema:'public',table:'market_orders',filter:`session_id=eq.${currentSession.id}`},refreshMarket).on('postgres_changes',{event:'*',schema:'public',table:'game_alliances',filter:`session_id=eq.${currentSession.id}`},refreshDiplomacy).subscribe();}
+
+let multiplayerState=null,multiplayerTicker=null,stateRefreshBusy=false;
+function regionConfig(){return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:ADJACENCY[name]||[]}));}
+function applyMultiplayerState(state){
+ if(!state)return;multiplayerState=state;localDemo=false;
+ const regions=state.regions||{},players=state.players||{};
+ localOwners={};localGarrisons={};localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];
+ for(const [name,r] of Object.entries(regions)){localOwners[name]=r.owner;localGarrisons[name]=Number(r.troops||0);localFortifications[name]=Number(r.fort||0);localInfrastructure[name]=Number(r.infra||0);if(r.conquered_at)conqueredAt[name]=Number(r.conquered_at)*1000;}
+ pendingMovements=(state.movements||[]).map(m=>({from:m.from,to:m.to,amount:Number(m.amount),arrivalAt:Number(m.arrival_at)*1000}));
+ const me=players[userId];if(me&&currentPlayer){currentPlayer={...currentPlayer,...me,resources:{...me.resources}};currentPlayer.user_id=userId;}
+ renderResources();renderMap();refreshMarket();updateProvincePanel();
+}
+async function refreshMultiplayerState(){
+ if(localDemo||!db||!currentSession||stateRefreshBusy)return;stateRefreshBusy=true;
+ try{const {data,error}=await db.from('frontline_states').select('state').eq('session_id',currentSession.id).single();if(error)throw error;applyMultiplayerState(data.state);}
+ catch(e){console.error(e);toast('Synchronisation : '+(e.message||'erreur de lecture'),true);}
+ finally{stateRefreshBusy=false;}
+}
+async function multiplayerAction(action,payload={}){
+ if(localDemo||!db||!currentSession){toast('Partie multijoueur indisponible.',true);return false;}
+ const {data,error}=await db.rpc('frontline_action',{p_session_id:currentSession.id,p_action:action,p_payload:payload});
+ if(error){toast(error.message||'Action refusée.',true);return false;}
+ applyMultiplayerState(data);return true;
+}
+function startMultiplayerTicker(){
+ if(multiplayerTicker)clearInterval(multiplayerTicker);
+ multiplayerTicker=setInterval(()=>{if(!localDemo&&currentSession?.status==='active')multiplayerAction('tick').catch(e=>console.error(e));},3000);
+}
+
+async function startGame(){
+ if(!currentSession)return;
+ if(localDemo){currentSession.status='active';currentSession.started_at=new Date().toISOString();demoPlayers.forEach(p=>p.cash=p.cash||12000);showView('game');renderMap();renderResources();startGameClock(currentSession.started_at);startLocalSimulation();toast('La partie commence !');return;}
+ try{
+  const {data,error}=await db.rpc('start_frontline_session',{p_session_id:currentSession.id,p_regions:regionConfig()});
+  if(error)throw error;
+  const {data:sessionData,error:sessionError}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(sessionError)throw sessionError;
+  currentSession=sessionData;showView('game');applyMultiplayerState(data);startGameClock(currentSession.started_at);startMultiplayerTicker();toast('La partie multijoueur commence !');
+ }catch(e){toast(e.message||'Impossible de lancer la partie.',true);}
+}
+if(!currentSession)return;if(localDemo){currentSession.status='active';currentSession.started_at=new Date().toISOString();demoPlayers.forEach(p=>p.cash=p.cash||12000);showView('game');renderMap();renderResources();startGameClock(currentSession.started_at);startLocalSimulation();toast('La partie commence !');return;}try{const {error}=await db.rpc('start_game_session',{p_session_id:currentSession.id});if(error)throw error;showView('game');renderMap();renderResources();toast('La partie commence !');}catch(e){toast(e.message,true);}}
 function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+3600000;if(timerInterval)clearInterval(timerInterval);const tick=()=>{const left=Math.max(0,endAt-Date.now());$('timer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;if(left===0){clearInterval(timerInterval);if(localDemo)finishLocalGame();toast('Fin de partie !');}};tick();timerInterval=setInterval(tick,1000);renderResources();renderMap();refreshMarket();}
 function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
-function ownerOf(name){return localDemo?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
+function ownerOf(name){return localDemo||multiplayerState?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
 let dragState=null;
 let pendingMovements=[], conqueredAt={}, movementTicker=null;
 const RECRUIT_COOLDOWN_MS=120000;
@@ -223,9 +262,9 @@ function startLocalSimulation(){
  },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
-function moveArmyBetween(from,to,amount){
- if(!localDemo){toast('Les mouvements d’armées en ligne seront activés dans une prochaine version.',true);return;}
+async function moveArmyBetween(from,to,amount){
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
+ if(!localDemo){await multiplayerAction('move',{from,to,amount});return;}
  if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
  if(!(ADJACENCY[from]||[]).includes(to)){toast(to+' n’est pas une région voisine de '+from+'.',true);return;}
  if((localGarrisons[from]||0)<amount){toast('Garnison insuffisante.',true);return;}
@@ -243,8 +282,8 @@ function finishLocalGame(){
  currentSession.status='finished';
 }
 async function recruit(amount=25){
- if(!currentPlayer)return;if(!localDemo){toast('Le recrutement multijoueur synchronisé sera ajouté au moteur de guerre en ligne.',true);return;}
- amount=Number(amount);const costs={25:150,50:280,100:520};const cost=costs[amount]||150;const foodCost=amount;const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région pour y recruter.',true);return;}
+ if(!currentPlayer)return;
+ amount=Number(amount);if(!localDemo){await multiplayerAction('recruit',{region:selectedProvince,amount});return;}const costs={25:150,50:280,100:520};const cost=costs[amount]||150;const foodCost=amount;const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région pour y recruter.',true);return;}
  const cooldown=conqueredAt[region]?RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[region]):0;
  if(cooldown>0){toast('Cette région vient d’être conquise. Attendez la fin du délai de 2 minutes.',true);return;}
  if(Number(currentPlayer.cash)<cost){toast('Trésorerie insuffisante.',true);return;}
@@ -252,7 +291,7 @@ async function recruit(amount=25){
  currentPlayer.cash-=cost;currentPlayer.resources.Nourriture-=foodCost;localGarrisons[region]=(localGarrisons[region]||0)+amount;currentPlayer.soldiers=(currentPlayer.soldiers||0)+amount;
  renderResources();renderMap();toast(amount+' soldats recrutés en '+region+'.');
 }
-function buildStructure(type){if(!localDemo){toast('Construction disponible en démonstration locale uniquement.',true);return;}const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région.',true);return;}const costs={fort:500,road:300,rail:800},cost=costs[type],material=type==='fort'?'Bois':'Fer',materialCost=type==='fort'?100:type==='road'?50:120;if((currentPlayer.cash||0)<cost){toast('Trésorerie insuffisante : '+cost+' $.',true);return;}if((currentPlayer.resources[material]||0)<materialCost){toast(material+' insuffisant : '+materialCost+' nécessaires.',true);return;}if(type==='fort'){if((localFortifications[region]||0)>=2){toast('Fortification au niveau maximum.',true);return;}localFortifications[region]=(localFortifications[region]||0)+1;}else{const level=type==='road'?1:2;if((localInfrastructure[region]||0)>=level){toast('Infrastructure déjà construite.',true);return;}localInfrastructure[region]=level;}currentPlayer.cash-=cost;currentPlayer.resources[material]-=materialCost;renderResources();updateProvincePanel();toast(type==='fort'?'Fort construit : défense +35 %.':type==='road'?'Route construite : déplacement accéléré de 35 %.':'Chemin de fer construit : déplacement accéléré de 65 %.');}
+async function buildStructure(type){if(!localDemo){await multiplayerAction('build',{region:selectedProvince,type});return;}const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région.',true);return;}const costs={fort:500,road:300,rail:800},cost=costs[type],material=type==='fort'?'Bois':'Fer',materialCost=type==='fort'?100:type==='road'?50:120;if((currentPlayer.cash||0)<cost){toast('Trésorerie insuffisante : '+cost+' $.',true);return;}if((currentPlayer.resources[material]||0)<materialCost){toast(material+' insuffisant : '+materialCost+' nécessaires.',true);return;}if(type==='fort'){if((localFortifications[region]||0)>=2){toast('Fortification au niveau maximum.',true);return;}localFortifications[region]=(localFortifications[region]||0)+1;}else{const level=type==='road'?1:2;if((localInfrastructure[region]||0)>=level){toast('Infrastructure déjà construite.',true);return;}localInfrastructure[region]=level;}currentPlayer.cash-=cost;currentPlayer.resources[material]-=materialCost;renderResources();updateProvincePanel();toast(type==='fort'?'Fort construit : défense +35 %.':type==='road'?'Route construite : déplacement accéléré de 35 %.':'Chemin de fer construit : déplacement accéléré de 65 %.');}
 function setSide(v){side=v;document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('selected',b.dataset.side===v));$('placeOrderBtn').textContent=v==='buy'?'Confirmer l’achat':'Confirmer la vente';}
 function updateTotal(){const q=Math.max(0,Number($('tradeQuantity').value)||0),p=Math.max(0,Number($('tradePrice').value)||0);$('orderTotal').textContent=(q*p).toLocaleString('fr-FR',{maximumFractionDigits:2})+' $';}
 async function placeOrder(){const resource=$('tradeResource').value,qty=Number($('tradeQuantity').value),price=Number($('tradePrice').value);if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<=0){toast('Quantité et prix doivent être positifs.',true);return;}if(localDemo){const inv=Number(currentPlayer.resources?.[resource]||0);if(side==='sell'&&inv<qty){toast('Stock insuffisant.',true);return;}if(side==='buy'&&currentPlayer.cash<qty*price){toast('Trésorerie insuffisante.',true);return;}demoOrders.push({id:crypto.randomUUID(),user_id:userId,nickname:currentPlayer.nickname,resource,side,quantity:qty,remaining:qty,price,created_at:new Date().toISOString()});if(side==='sell')currentPlayer.resources[resource]-=qty;else currentPlayer.cash-=qty*price;matchDemoOrders(resource);localPrices[resource]=Math.max(.5,Math.round((localPrices[resource]*(side==='buy'?1.015:.985))*100)/100);renderResources();refreshMarket();toast('Ordre enregistré dans la simulation.');return;}
