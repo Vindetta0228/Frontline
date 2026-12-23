@@ -190,3 +190,21 @@
 .region-shape.merged-region.selected{stroke:none!important;filter:drop-shadow(0 0 2px #f3c477)!important}
 .region-resource.positive{fill:#63e28b!important;stroke:#102719;stroke-width:2.4px;paint-order:stroke}
 .region-resource.negative{fill:#ff7777!important;stroke:#351719;stroke-width:2.4px;paint-order:stroke}
+
+
+/* Rendement net de l'empire sous chaque stock de ressource */
+@media(min-width:761px){
+ .resource-bar{top:172px;gap:6px}
+ .resource-bar .resource-stock{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 3px;border-bottom:1px solid #293b47}
+ .resource-bar .resource-stock small{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:7px;line-height:1.15}
+ .resource-bar .resource-stock .resource-icon{width:25px;height:25px}
+ .resource-bar .resource-stock b{font-size:15px;line-height:1.1}
+ .resource-bar .empire-net{font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .resource-bar .empire-net.positive{color:#62df8a}
+ .resource-bar .empire-net.negative{color:#ff7777}
+}
+.resource-marker{opacity:1;filter:drop-shadow(0 1px 2px #071018)}
+.resource-marker image{width:25px!important;height:25px!important}
+.resource-marker .region-resource{font-size:13px!important;font-weight:900!important;stroke-width:2px!important}
+.resource-marker .region-resource.positive{fill:#63e28b!important}
+.resource-marker .region-resource.negative{fill:#ff7777!important}
