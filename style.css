@@ -287,3 +287,13 @@
 .alliance-duration label{font-size:12px;color:#c1d0d9;font-weight:700}
 .alliance-duration select{min-width:140px;padding:9px 10px;background:#0e1922;color:#fff;border:1px solid #405667;border-radius:6px}
 .alliance-status.accepted{color:#7ee0a1}
+
+
+/* Keep map labels readable on phones and scale them with map zoom */
+@media(max-width:760px){
+  .region-name{font-size:18px!important;letter-spacing:.15px}
+  .region-troops{font-size:14px!important;font-weight:900!important}
+  .region-income{font-size:12px!important;font-weight:900!important}
+  .region-resource{font-size:17px!important;font-weight:900!important}
+  .resource-marker image{width:30px!important;height:30px!important}
+}
