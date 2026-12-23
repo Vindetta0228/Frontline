@@ -178,6 +178,96 @@ if(bulgariaIndex>=0){const bulgaria=provinces.splice(bulgariaIndex,1)[0];provinc
 
 
 
+let activeMapMode='classic', DETAILED_REGION_COUNTRY={}, MAP_REGION_CLIPS={}, DETAILED_CLIP_DEFS='';
+const CLASSIC_MAP_DATA={
+ shapes:{...MAP_SHAPES},centers:{...MAP_CENTERS},labels:{...MAP_LABELS},labelCenters:{...MAP_LABEL_CENTERS},
+ production:{...PRODUCTION},adjacency:Object.fromEntries(Object.entries(ADJACENCY).map(([k,v])=>[k,[...v]])),
+ colors:{...COUNTRY_COLORS},scale:{...REGION_SCALE},provinces:provinces.map(p=>[...p]),seaPairs:[...SEA_CROSSINGS]
+};
+function replaceObject(target,source){for(const key of Object.keys(target))delete target[key];Object.assign(target,source);}
+function splitRegionBounds(name){
+ if(name==='Russie du Nord')return [700,0,1000,300];
+ if(name==='Russie du Sud')return [700,300,1000,700];
+ if(name==="Ukraine de l'Ouest")return [650,390,750,620];
+ if(name==="Ukraine de l'Est")return [750,390,900,620];
+ if(name==='Ecosse')return [215,285,360,422];
+ if(name==='Angleterre')return [255,420,365,485];
+ return null;
+}
+function makeDetailedMap(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const baseNames=Object.keys(CLASSIC_MAP_DATA.shapes).filter(n=>CLASSIC_MAP_DATA.production[n]);
+ const regions=baseNames.map((name,index)=>({name,index,path:new Path2D(CLASSIC_MAP_DATA.shapes[name]),center:CLASSIC_MAP_DATA.centers[name]||[500,350],bounds:splitRegionBounds(name),clip:'detail-country-'+index}));
+ const hexRadius=22,stepX=hexRadius*1.5,stepY=Math.sqrt(3)*hexRadius;
+ const candidates=[];
+ ctx.lineWidth=hexRadius*1.9;
+ for(let col=0,x=150;x<=950;x+=stepX,col++){
+  for(let row=0,y=38+(col%2)*stepY/2;y<=665;y+=stepY,row++){
+   const matches=regions.filter(r=>{
+    if(r.bounds&&(x<r.bounds[0]||x>r.bounds[2]||y<r.bounds[1]||y>r.bounds[3]))return false;
+    return ctx.isPointInPath(r.path,x,y)||ctx.isPointInStroke(r.path,x,y);
+   });
+   if(!matches.length)continue;
+   matches.sort((a,b)=>Math.hypot(x-a.center[0],y-a.center[1])-Math.hypot(x-b.center[0],y-b.center[1]));
+   const base=matches[0],num=candidates.filter(c=>c.country===base.name).length+1;
+   const name='R-'+String(base.index+1).padStart(2,'0')+'-'+String(num).padStart(2,'0');
+   const points=Array.from({length:6},(_,i)=>{const angle=(Math.PI/180)*(i*60);return [x+hexRadius*Math.cos(angle),y+hexRadius*Math.sin(angle)];});
+   const d='M'+points.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
+   candidates.push({name,country:base.name,x,y,col,row,d,clip:base.clip});
+  }
+ }
+ if(candidates.length<80)throw new Error('La carte détaillée n’a généré que '+candidates.length+' régions.');
+ replaceObject(MAP_SHAPES,Object.fromEntries(candidates.map(c=>[c.name,c.d])));
+ replaceObject(MAP_CENTERS,Object.fromEntries(candidates.map(c=>[c.name,[c.x,c.y]])));
+ replaceObject(MAP_LABEL_CENTERS,Object.fromEntries(candidates.map(c=>[c.name,[c.x,c.y]])));
+ replaceObject(MAP_LABELS,Object.fromEntries(candidates.map(c=>[c.name,c.country+' · '+c.name.split('-').at(-1)])));
+ replaceObject(PRODUCTION,Object.fromEntries(candidates.map(c=>[c.name,[...CLASSIC_MAP_DATA.production[c.country]]])));
+ replaceObject(COUNTRY_COLORS,Object.fromEntries(candidates.map(c=>[c.name,CLASSIC_MAP_DATA.colors[c.country]||'#657785'])));
+ replaceObject(REGION_SCALE,Object.fromEntries(candidates.map(c=>[c.name,1])));
+ replaceObject(ADJACENCY,Object.fromEntries(candidates.map(c=>[c.name,[]])));
+ provinces=candidates.map(c=>[c.name,'neutral','']);
+ DETAILED_REGION_COUNTRY=Object.fromEntries(candidates.map(c=>[c.name,c.country]));
+ MAP_REGION_CLIPS=Object.fromEntries(candidates.map(c=>[c.name,c.clip]));
+ const defs=[];
+ for(const r of regions){
+  const bounds=r.bounds;
+  const splitClip=bounds?'<clipPath id="detail-split-'+r.index+'" clipPathUnits="userSpaceOnUse"><rect x="'+bounds[0]+'" y="'+bounds[1]+'" width="'+(bounds[2]-bounds[0])+'" height="'+(bounds[3]-bounds[1])+'"/></clipPath>':'';
+  if(splitClip)defs.push(splitClip);
+  defs.push('<clipPath id="'+r.clip+'" clipPathUnits="userSpaceOnUse"><path d="'+CLASSIC_MAP_DATA.shapes[r.name]+'" '+(bounds?'clip-path="url(#detail-split-'+r.index+')"':'')+'/></clipPath>');
+ }
+ DETAILED_CLIP_DEFS=defs.join('');
+ for(const c of candidates){
+  const neighbors=candidates.filter(n=>n!==c&&Math.hypot(n.x-c.x,n.y-c.y)<=stepY+1);
+  ADJACENCY[c.name]=neighbors.map(n=>n.name);
+ }
+ const dynamicPairs=[];
+ for(const c of candidates){
+  const near=candidates.filter(n=>n!==c&&!ADJACENCY[c.name].includes(n.name)&&DETAILED_REGION_COUNTRY[n.name]!==c.country&&Math.hypot(n.x-c.x,n.y-c.y)<=stepY*1.72)
+   .sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y)).slice(0,2);
+  for(const n of near)dynamicPairs.push(seaPairKey(c.name,n.name));
+ }
+ for(const pair of [...new Set(dynamicPairs)])SEA_CROSSINGS.add(pair);
+ return candidates.length;
+}
+function setMapMode(mode){
+ const next=mode==='detailed'?'detailed':'classic';
+ activeMapMode=next;
+ for(const pair of [...SEA_CROSSINGS])if(pair.startsWith('R-')||pair.includes('|R-'))SEA_CROSSINGS.delete(pair);
+ if(next==='classic'){
+  replaceObject(MAP_SHAPES,CLASSIC_MAP_DATA.shapes);replaceObject(MAP_CENTERS,CLASSIC_MAP_DATA.centers);
+  replaceObject(MAP_LABELS,CLASSIC_MAP_DATA.labels);replaceObject(MAP_LABEL_CENTERS,CLASSIC_MAP_DATA.labelCenters);
+  replaceObject(PRODUCTION,CLASSIC_MAP_DATA.production);replaceObject(ADJACENCY,CLASSIC_MAP_DATA.adjacency);
+  replaceObject(COUNTRY_COLORS,CLASSIC_MAP_DATA.colors);replaceObject(REGION_SCALE,CLASSIC_MAP_DATA.scale);
+  provinces=CLASSIC_MAP_DATA.provinces.map(p=>[...p]);MAP_REGION_CLIPS={};DETAILED_CLIP_DEFS='';
+  for(const pair of CLASSIC_MAP_DATA.seaPairs)SEA_CROSSINGS.add(pair);
+ }else{
+  const count=makeDetailedMap();
+  return count;
+ }
+ return Object.keys(PRODUCTION).length;
+}
+
+
 
 function toast(message, error=false){ const el=$('toast'); el.textContent=message; el.classList.add('show'); el.classList.toggle('error',error); setTimeout(()=>el.classList.remove('show'),3200); }
 function showView(name){ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); $(name+'View').classList.add('active'); }
@@ -192,15 +282,16 @@ async function ensureUser(){
 function setSession(session,player,demo=false){currentSession=session;currentPlayer=player;localDemo=demo;lastVictoryAnnounced=null; $('lobbyCode').textContent=session.code; $('lobbyStatus').textContent=session.status==='active'?'En cours':'En attente'; showView(session.status==='active'?'game':'lobby'); refreshLobby(); if(!demo) subscribeSession(); if(session.status==='active'){startGameClock(session.started_at);if(!demo)refreshMultiplayerState();renderMap();}}
 async function createSession(){
  const nickname=cleanName($('hostName').value); if(!nickname){toast('Choisissez un pseudonyme.',true);return;}
- if(!db){startDemo(nickname,true);return;}
- try{await ensureUser(); const {data,error}=await db.rpc('create_game_session',{p_nickname:nickname,p_max_players:8});if(error)throw error; await loadSession(data.session_id);toast('Session créée. Partagez le code !');}catch(e){toast(e.message||'Impossible de créer la session.',true);}
+ const chosenMap=$('mapMode')?.value||'classic';
+ if(!db){startDemo(nickname,true,undefined,chosenMap);return;}
+ try{await ensureUser(); const {data,error}=await db.rpc('create_game_session',{p_nickname:nickname,p_max_players:8,p_map_mode:chosenMap});if(error)throw error; await loadSession(data.session_id);toast('Session créée. Partagez le code !');}catch(e){toast(e.message||'Impossible de créer la session.',true);}
 }
 async function joinSession(){
  const nickname=cleanName($('joinName').value), code=$('roomCode').value.replace(/\D/g,''); if(!nickname||code.length!==6){toast('Saisissez un pseudonyme et un code à 6 chiffres.',true);return;}
  if(!db){startDemo(nickname,false,code);return;}
  try{await ensureUser(); const {data,error}=await db.rpc('join_game_session',{p_code:code,p_nickname:nickname});if(error)throw error;await loadSession(data.session_id);toast('Vous avez rejoint la session.');}catch(e){toast(e.message||'Code invalide ou session complète.',true);}
 }
-async function loadSession(id){const {data,error}=await db.from('game_sessions').select('*').eq('id',id).single();if(error)throw error;const {data:p,error:pe}=await db.from('game_players').select('*').eq('session_id',id).eq('user_id',userId).single();if(pe)throw pe;setSession(data,p);}
+async function loadSession(id){const {data,error}=await db.from('game_sessions').select('*').eq('id',id).single();if(error)throw error;setMapMode(data.map_mode||'classic');const {data:p,error:pe}=await db.from('game_players').select('*').eq('session_id',id).eq('user_id',userId).single();if(pe)throw pe;setSession(data,p);}
 function localOrdersSeed(){
  demoOrders=[];
  for(const resource of RESOURCES){
@@ -209,8 +300,8 @@ function localOrdersSeed(){
   demoOrders.push({id:crypto.randomUUID(),user_id:'demo-ai',nickname:'État-major IA',resource,side:'buy',quantity:80,remaining:80,price:Math.round(mid*.96*100)/100,created_at:new Date().toISOString()});
  }
 }
-function startDemo(nickname,host,code){
- localDemo=true;userId='demo-'+Math.random().toString(36).slice(2);
+function startDemo(nickname,host,code,mapMode='classic'){
+ setMapMode(mapMode);localDemo=true;userId='demo-'+Math.random().toString(36).slice(2);
  const id='demo-session';const session={id,code:code||String(Math.floor(100000+Math.random()*900000)),host_user_id:userId,status:'waiting',max_players:8,started_at:null};
  const opponent={user_id:'demo-ai',nickname:'État-major IA',is_host:false,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
@@ -235,7 +326,7 @@ function escapeHtml(s=''){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function subscribeSession(){if(!db||!currentSession)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel('session-'+currentSession.id).on('postgres_changes',{event:'*',schema:'public',table:'game_players',filter:`session_id=eq.${currentSession.id}`},()=>{refreshLobby();refreshDiplomacy();}).on('postgres_changes',{event:'*',schema:'public',table:'game_sessions',filter:`id=eq.${currentSession.id}`},async()=>{const {data}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(data){currentSession=data;if(data.status==='active'){showView('game');startGameClock(data.started_at);refreshMultiplayerState();startMultiplayerTicker();}refreshLobby();}}).on('postgres_changes',{event:'*',schema:'public',table:'frontline_states',filter:`session_id=eq.${currentSession.id}`},payload=>{if(payload.new?.state)applyMultiplayerState(payload.new.state);}).on('postgres_changes',{event:'*',schema:'public',table:'market_orders',filter:`session_id=eq.${currentSession.id}`},refreshMarket).on('postgres_changes',{event:'*',schema:'public',table:'game_alliances',filter:`session_id=eq.${currentSession.id}`},refreshDiplomacy).subscribe();}
 
 let multiplayerState=null,multiplayerTicker=null,stateRefreshBusy=false;
-function regionConfig(){const links={'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie',"Ukraine de l'Est"],"Ukraine de l'Ouest":['Pologne','Biélorussie','Roumanie','Moldavie',"Ukraine de l'Est"],"Ukraine de l'Est":['Russie du Sud',"Ukraine de l'Ouest"],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud',"Ukraine de l'Ouest"]};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
+function regionConfig(){const links=activeMapMode==='detailed'?{}:{'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie',"Ukraine de l'Est"],"Ukraine de l'Ouest":['Pologne','Biélorussie','Roumanie','Moldavie',"Ukraine de l'Est"],"Ukraine de l'Est":['Russie du Sud',"Ukraine de l'Ouest"],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud',"Ukraine de l'Ouest"]};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
  if(state.victory){currentSession.status='finished';const stamp=state.victory.at||state.victory.winner;if(lastVictoryAnnounced!==stamp){lastVictoryAnnounced=stamp;toast(`Victoire de ${state.victory.nickname||'un joueur'} : ${state.victory.owned}/${state.victory.total} régions contrôlées.`);}}
@@ -318,7 +409,7 @@ function renderMap(){
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral',priorityRegion=['Albanie','Bulgarie'].includes(name);
-  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':name==='Ecosse'?'clip-scotland':name==='Angleterre'?'clip-england':null;
+  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=MAP_REGION_CLIPS[name]||(name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':name==='Ecosse'?'clip-scotland':name==='Angleterre'?'clip-england':null);
   const fortLevel=Number(localFortifications[name]||0);
   const fortMarkup=fortLevel>0?'<g class="region-fort" pointer-events="none"><text x="'+(lx-10)+'" y="'+(ly-7)+'">♜</text>'+(fortLevel>1?'<text class="fort-level" x="'+(lx+3)+'" y="'+(ly-7)+'">II</text>':'')+'</g>':'';
   const artilleryMarkup=(localArtillery[name]||0)>0?'<text class="region-artillery" x="'+(lx+23)+'" y="'+(ly-7)+'">⌖</text>':'';
@@ -333,7 +424,7 @@ function renderMap(){
    const availableAttackMarks=(selectedProvince&&ownerOf(selectedProvince)===userId?[...new Set([...(ADJACENCY[selectedProvince]||[]),...[...SEA_CROSSINGS].filter(pair=>pair.split('|').includes(selectedProvince)).map(pair=>pair.split('|').find(n=>n!==selectedProvince))])].filter(n=>MAP_CENTERS[n]&&PRODUCTION[n]).map(n=>{const a=MAP_CENTERS[selectedProvince],b=MAP_CENTERS[n],sea=isSeaCrossing(selectedProvince,n),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;return '<g class="available-attack-route" pointer-events="none"><path class="available-attack-line '+(sea?'sea':'land')+'" d="M '+a[0]+' '+a[1]+' '+(sea?'Q '+(cx+18)+' '+(cy-18)+' ':'L ')+b[0]+' '+b[1]+'"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="7"/></g>';}).join(''):'');
 const battleMarks=(pendingBattles||[]).map(b=>{const c=MAP_CENTERS[b.to];if(!c)return '';const left=Math.max(0,Number(b.resolve_at||0)-Math.floor(Date.now()/1000));const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');return '<g class="map-battle-marker" pointer-events="none"><circle cx="'+c[0]+'" cy="'+(c[1]-42)+'" r="19"/><text x="'+c[0]+'" y="'+(c[1]-38)+'">'+label+'</text><text class="battle-force" x="'+c[0]+'" y="'+(c[1]-17)+'">⚔ '+Number(b.troops||0)+'</text></g>';}).join('');
   const movementMarks=pendingMovements.map(m=>{const a=MAP_CENTERS[m.from],b=MAP_CENTERS[m.to];if(!a||!b)return '';const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.max(1,Math.hypot(dx,dy)),off=m.seaSeconds?Math.min(58,len*.2):0,cx=(a[0]+b[0])/2-dy/len*off,cy=(a[1]+b[1])/2+dx/len*off,x=m.seaSeconds?cx:(a[0]+b[0])/2,y=m.seaSeconds?cy:(a[1]+b[1])/2,path=m.seaSeconds?'M '+a[0]+' '+a[1]+' Q '+cx+' '+cy+' '+b[0]+' '+b[1]:'M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1];return '<g class="army-movement" opacity=".62" pointer-events="none"><path class="movement-route" d="'+path+'"/><circle class="movement-marker" cx="'+x+'" cy="'+y+'" r="17"/><text class="movement-icon" x="'+x+'" y="'+(y+5)+'">⚔</text><text class="movement-count" x="'+x+'" y="'+(y+29)+'">'+m.amount+'</text></g>';}).join('');
- host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="clip-russia-north"><rect x="700" y="0" width="300" height="300"/></clipPath><clipPath id="clip-russia-south"><rect x="700" y="300" width="300" height="400"/></clipPath><clipPath id="clip-ukraine-west" clipPathUnits="userSpaceOnUse"><rect x="650" y="390" width="100" height="230"/></clipPath><clipPath id="clip-ukraine-east" clipPathUnits="userSpaceOnUse"><rect x="750" y="390" width="150" height="230"/></clipPath><clipPath id="clip-scotland"><rect x="215" y="285" width="145" height="137"/></clipPath><clipPath id="clip-england"><rect x="255" y="420" width="110" height="65"/></clipPath></defs>'+paths+availableAttackMarks+movementMarks+battleMarks+'</svg>';
+ host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs>'+DETAILED_CLIP_DEFS+'<clipPath id="clip-russia-north"><rect x="700" y="0" width="300" height="300"/></clipPath><clipPath id="clip-russia-south"><rect x="700" y="300" width="300" height="400"/></clipPath><clipPath id="clip-ukraine-west" clipPathUnits="userSpaceOnUse"><rect x="650" y="390" width="100" height="230"/></clipPath><clipPath id="clip-ukraine-east" clipPathUnits="userSpaceOnUse"><rect x="750" y="390" width="150" height="230"/></clipPath><clipPath id="clip-scotland"><rect x="215" y="285" width="145" height="137"/></clipPath><clipPath id="clip-england"><rect x="255" y="420" width="110" height="65"/></clipPath></defs>'+paths+availableAttackMarks+movementMarks+battleMarks+'</svg>';
  const mapSvg=host.querySelector('svg');
  mapSvg.addEventListener('wheel',e=>{e.preventDefault();const oldZoom=mapZoom;const nextZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(nextZoom===oldZoom)return;mapZoom=nextZoom;if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
  mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
