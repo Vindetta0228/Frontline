@@ -19,7 +19,7 @@ const RESOURCE_IMAGES = {Nourriture:'nourriture',Bois:'bois',Fer:'fer',Charbon:'
 const resourceImg = (resource) => `<img class="resource-icon" src="./assets/resources/${RESOURCE_IMAGES[resource]}.svg" alt="${resource}" loading="lazy">`;
 const formatWhole = value => Math.round(Number(value)||0).toLocaleString('fr-FR');
 const DEMO_PRICES = {Nourriture:8.5,Bois:6.2,Fer:12,Charbon:9.4,Pétrole:18.6};
-const provinces = [
+let provinces = [
  ['Irlande','neutral',''],
  ['Royaume-Uni','neutral',''],
  ['Norvège','neutral',''],
