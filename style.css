@@ -255,3 +255,12 @@
 .europe-svg .region-shape.merged-region.controlled,
 .europe-svg .region-shape.merged-region.controlled.selected{stroke:none!important;stroke-width:0!important;outline:0!important}
 .europe-svg .region-label{pointer-events:none!important}
+
+
+/* Clearly show legal destinations from the selected owned region. */
+.available-attack-route{opacity:.9}
+.available-attack-line{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 6;filter:drop-shadow(0 1px 3px #07131b)}
+.available-attack-line.land{stroke:#f6d36d}
+.available-attack-line.sea{stroke:#73d8ed;stroke-dasharray:3 7}
+.available-attack-route circle{fill:#f6d36d;stroke:#10212c;stroke-width:2}
+.available-attack-route:has(.sea) circle{fill:#73d8ed}
