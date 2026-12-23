@@ -6,7 +6,7 @@ const db = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
-let localDemo = false, localAiLastExpand=0;
+let localDemo = false, localAiLastExpand=0, demoOrders=[];
 let localOwners={}, localGarrisons={}, pendingMovements=[], pendingBattles=[], conqueredAt={}, localDemoAlliances=[];
 // Expose shared state for map callbacks and inline browser handlers.
 window.localOwners=localOwners; window.localGarrisons=localGarrisons;
@@ -300,7 +300,7 @@ function renderMap(){
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
   const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':name==='Ecosse'?'clip-scotland':name==='Angleterre'?'clip-england':null;
-  const labelTransform='translate('+lx+' '+ly+') scale('+(1/mapZoom)+') translate('+(-lx)+' '+(-ly)+')';
+  const labelTransform='';
   const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
   const yieldValue=Number(production[1]||0)*2,yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
