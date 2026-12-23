@@ -10,8 +10,8 @@
 /* Real geographic Europe map */
 .map-layout{grid-template-columns:minmax(0,2.4fr) minmax(230px,.8fr);align-items:start}
 .map-panel{min-width:0}
-.province-map{height:auto;min-height:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#183b4a,#102a37 72%);border:1px solid #385260;border-radius:12px}
-.europe-svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}.province-map:before,.province-map:after{display:none}
+.province-map{height:auto;min-height:420px;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#183b4a,#102a37 72%);border:1px solid #385260;border-radius:12px}
+.europe-svg{display:block;width:100%;height:auto;min-height:420px;aspect-ratio:10/7;touch-action:none;user-select:none}.province-map:before,.province-map:after{display:none}
 .region-shape{stroke:#d4d7c8;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .12s,stroke-width .12s}
 .region-shape.own{fill:#4c8067}.region-shape.enemy{fill:#98584f}.region-shape.neutral{fill:#667784}
 .region-shape:hover{filter:brightness(1.25);stroke:#fff;stroke-width:2}
