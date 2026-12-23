@@ -83,7 +83,7 @@ const MAP_LABELS = {"Irlande":"Irlande","Royaume-Uni":"R.-Uni","Norvège":"Norv�
 const RESOURCE_OFFSETS={'Bosnie':[-30,18],'Serbie':[20,-12],'Monténégro':[24,14],'Albanie':[-24,14],'Macédoine':[22,8],'Slovénie':[-18,-14],'Croatie':[-24,2],'Suisse':[-24,8],'Benelux':[22,18],'Pays baltes':[20,18],'Russie':[28,8]};
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
 const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],["#c66b62","#4f83b5","#7d9d4c","#9a72b0","#d08a42","#3d9b91","#bd6389","#6e83c1","#b28a5c","#5c9b6d","#cf6d78","#568ca1","#a4a944","#7b6bca","#d17a53","#4d9a70","#9c5e9e","#7c9aab","#d0a04b","#5481a1","#9e774e","#679b8b","#bb6c5a","#7583a9","#a0a85a","#8c6b8f","#d07f8b","#4d8fba","#b18b43","#5e9c9b","#9c6c51","#7a9a60","#ad6c9b","#6581a6","#c18a68","#648f73"][i]]));
-const SEA_CROSSINGS=new Set(['Irlande|Royaume-Uni','Royaume-Uni|France','Danemark|Suède','Italie|Grèce','Norvège|Royaume-Uni','Suède|Pays baltes','Finlande|Pays baltes']);
+const SEA_CROSSINGS=new Set(['Irlande|Royaume-Uni','Royaume-Uni|France','Italie|Grèce','Norvège|Royaume-Uni','Suède|Pays baltes','Finlande|Pays baltes']);
 function isSeaCrossing(a,b){return SEA_CROSSINGS.has([a,b].sort().join('|'));}
 function seaNeighborsFor(name){return [...SEA_CROSSINGS].filter(pair=>pair.split('|').includes(name)).map(pair=>pair.split('|').find(n=>n!==name));}
 const REGION_SCALE = {'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
@@ -213,7 +213,16 @@ async function startGame(){
  }catch(e){toast(e.message||'Impossible de lancer la partie.',true);}
 }
 function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+3600000;if(timerInterval)clearInterval(timerInterval);const tick=()=>{const left=Math.max(0,endAt-Date.now());$('timer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;if(left===0){clearInterval(timerInterval);if(localDemo)finishLocalGame();toast('Fin de partie !');}};tick();timerInterval=setInterval(tick,1000);renderResources();renderMap();refreshMarket();}
-function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
+function empireResourceBalance(resource){
+ let production=0;
+ for(const [region,owner] of Object.entries(localOwners||{}))if(owner===userId&&PRODUCTION[region]?.[0]===resource)production+=Number(PRODUCTION[region][1]||0);
+ if(resource==='Nourriture'){
+  const troops=Object.entries(localGarrisons||{}).filter(([region])=>localOwners[region]===userId).reduce((sum,[,count])=>sum+Number(count||0),0);
+  production-=troops*0.01;
+ }
+ return production;
+}
+function renderResources(){const p=currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>{const net=empireResourceBalance(r),cls=net>=0?'positive':'negative',formatted=(net>0?'+':'')+net.toLocaleString('fr-FR',{maximumFractionDigits:2});return `<div class="resource-stock"><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b><span class="empire-net ${cls}">${formatted}/min</span></div>`;}).join('');}
 function ownerOf(name){return localDemo||multiplayerState?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
 let dragState=null,suppressMapClick=false;
 let movementTicker=null;
@@ -232,10 +241,10 @@ function renderMap(){
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
   const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);
   const labelTransform=transform+' translate('+x+' '+y+') scale('+(1/mapZoom)+') translate('+(-x)+' '+(-y)+')';
-  const resourceOffset=RESOURCE_OFFSETS[name]||[24,15],rx=x+resourceOffset[0],ry=y+resourceOffset[1];
+  const resourceOffset=RESOURCE_OFFSETS[name]||[0,16],rx=x+resourceOffset[0],ry=y+resourceOffset[1];
   const yieldValue=Number(production[1]||0),yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
-   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><rect class="region-resource-bg" x="-2" y="-2" width="86" height="42" rx="9"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="1" y="1" width="36" height="36" preserveAspectRatio="xMidYMid meet"/><text x="40" y="26" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'/min</text></g>'
+   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-23" y="-12" width="25" height="25" preserveAspectRatio="xMidYMid meet"/><text x="7" y="8" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
    : '';
   return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
    '<g class="region-label" transform="'+labelTransform+'"><text x="'+x+'" y="'+(y-5)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'</g>';
