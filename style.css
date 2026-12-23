@@ -63,3 +63,14 @@
 .quick-recruit{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 12px}.quick-recruit button{border:1px solid #456274;background:#1b3341;color:#fff;border-radius:7px;padding:9px 3px;font-weight:800;cursor:pointer}.quick-recruit small{display:block;color:#a8c0c8;font-size:9px;margin-top:3px}
 .build-panel{border-top:1px solid var(--line);margin-top:17px;padding-top:14px}.build-panel h3{font-size:14px;margin:0 0 10px}.build-panel>div{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid #2a3946}.build-panel>div span{font-size:11px;color:var(--muted)}.build-panel>div b{font-size:11px}.build-panel button{font-size:10px;padding:7px}
 @media(max-width:760px){.game-identity{margin-left:auto}.game-head{gap:7px}.game-identity small{font-size:8px}}
+
+.rules-details{margin-top:14px;border:1px solid var(--line);border-radius:9px;background:#14232f;overflow:hidden}
+.rules-details summary{padding:13px 15px;cursor:pointer;font-weight:700;color:#dce7ed;list-style-position:inside}
+.rules-details[open] summary{border-bottom:1px solid var(--line)}
+.rules-content{padding:12px 16px 16px;color:#b8c6ce;font-size:12px;line-height:1.55}
+.rules-content h3{margin:12px 0 4px;color:#e8eff3;font-size:13px}
+.rules-content p{margin:5px 0}
+.rules-content ul{padding-left:19px;margin:6px 0}
+.rules-content li{margin:4px 0}
+.quick-recruit button small{line-height:1.4}
+.build-panel button{max-width:100%;white-space:normal}
