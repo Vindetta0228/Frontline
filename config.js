@@ -1,4 +1,4 @@
-// Renseignez ici les informations publiques de votre projet Supabase.
-// Ne mettez JAMAIS la clé service_role / secret dans un fichier navigateur.
-export const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
-export const SUPABASE_ANON_KEY = 'VOTRE_CLE_PUBLISHABLE_OU_ANON';
+// Informations publiques du projet Supabase FRONTLINE.
+// La clé publishable est destinée au navigateur. Ne jamais utiliser service_role / secret ici.
+export const SUPABASE_URL = 'https://xydjnfqqeeijqtahfzni.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_UsPRRijE5DZwLT-hev4IaQ_zB5Mj0y1';
