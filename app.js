@@ -113,7 +113,7 @@ function renderMap(){
   b.addEventListener('click',()=>selectProvince(b.dataset.province));
   b.addEventListener('pointerdown',e=>{const from=b.dataset.province;if(ownerOf(from)!==userId)return;dragState={from,x:e.clientX,y:e.clientY,moved:false};b.classList.add('dragging');});
   b.addEventListener('pointermove',e=>{if(dragState&&dragState.from===b.dataset.province&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
-  b.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,to=b.dataset.province;const moved=dragState.moved;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));dragState=null;if(moved&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}});
+  b.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,to=b.dataset.province;const moved=Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));dragState=null;if(moved&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}});
   b.addEventListener('pointercancel',()=>{dragState=null;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));});
  });
  const ownNames=Object.keys(PRODUCTION).filter(n=>ownerOf(n)===userId);
