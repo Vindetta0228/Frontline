@@ -261,7 +261,7 @@ function startLocalSimulation(){
  },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
-async async function moveArmyBetween(from,to,amount){
+async function moveArmyBetween(from,to,amount){
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
  if(!localDemo){await multiplayerAction('move',{from,to,amount});return;}
  if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
