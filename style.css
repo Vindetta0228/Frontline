@@ -6,3 +6,27 @@
 .movement-controls{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.movement-controls h3{font:700 17px 'Barlow Condensed';text-transform:uppercase;color:var(--accent);margin:0 0 8px}.movement-controls small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:9px}
 
 @media(max-width:420px){.province-map{height:390px}.province{width:16%;height:13%}.province b{font-size:9px}.province-troops{font-size:8px}.map-topline{align-items:flex-start;gap:8px}.map-topline .muted{max-width:48%;text-align:right;font-size:9px}}
+
+/* Real geographic Europe map */
+.map-layout{grid-template-columns:minmax(0,2.4fr) minmax(230px,.8fr);align-items:start}
+.map-panel{min-width:0}
+.province-map{height:auto;min-height:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#183b4a,#102a37 72%);border:1px solid #385260;border-radius:12px}
+.europe-svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none}
+.region-shape{stroke:#d4d7c8;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .12s,stroke-width .12s}
+.region-shape.own{fill:#4c8067}.region-shape.enemy{fill:#98584f}.region-shape.neutral{fill:#667784}
+.region-shape:hover{filter:brightness(1.25);stroke:#fff;stroke-width:2}
+.region-shape.selected{stroke:#f3c477;stroke-width:3;filter:brightness(1.25)}
+.region-label{pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#12202a;stroke-width:2.6px;stroke-linejoin:round}
+.region-name{fill:#fff;font:700 12px 'DM Sans',sans-serif}
+.region-resource{fill:#f4d59e;font:700 10px 'DM Sans',sans-serif}
+.map-controls-hint{margin-top:12px}
+.map-legend{flex-wrap:wrap;line-height:1.8}
+.province-info{position:sticky;top:14px}
+.province-info input{margin-bottom:8px}
+.province-info .province-stats{margin:18px 0}
+.province-info .province-stats>div{padding-bottom:10px;border-bottom:1px solid #2a3946}
+.province-info .province-stats>div:last-child{border:0}
+.province-info .province-stats b{line-height:1.45}
+#recruitBtn:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:760px){.map-layout{grid-template-columns:1fr}.province-info{position:static}.region-name{font-size:13px}.region-resource{font-size:11px}}
+@media(max-width:460px){.region-name{font-size:15px}.region-resource{font-size:13px}.map-legend{font-size:8px}}
