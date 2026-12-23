@@ -6,7 +6,7 @@ const db = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
-let localDemo = false, localAiLastExpand=0, demoOrders=[];
+let localDemo = false, localAiLastExpand=0, localAiLastAttack=0, demoOrders=[], lastVictoryAnnounced=null;
 let localOwners={}, localGarrisons={}, pendingMovements=[], pendingBattles=[], localArtillery={}, localArtilleryReady={}, conqueredAt={}, localDemoAlliances=[];
 // Expose shared state for map callbacks and inline browser handlers.
 window.localOwners=localOwners; window.localGarrisons=localGarrisons;
@@ -189,7 +189,7 @@ async function ensureUser(){
  if(session?.user){userId=session.user.id;return userId;}
  const {data,error}=await db.auth.signInAnonymously(); if(error) throw error; userId=data.user.id; return userId;
 }
-function setSession(session,player,demo=false){currentSession=session;currentPlayer=player;localDemo=demo; $('lobbyCode').textContent=session.code; $('lobbyStatus').textContent=session.status==='active'?'En cours':'En attente'; showView(session.status==='active'?'game':'lobby'); refreshLobby(); if(!demo) subscribeSession(); if(session.status==='active'){startGameClock(session.started_at);if(!demo)refreshMultiplayerState();renderMap();}}
+function setSession(session,player,demo=false){currentSession=session;currentPlayer=player;localDemo=demo;lastVictoryAnnounced=null; $('lobbyCode').textContent=session.code; $('lobbyStatus').textContent=session.status==='active'?'En cours':'En attente'; showView(session.status==='active'?'game':'lobby'); refreshLobby(); if(!demo) subscribeSession(); if(session.status==='active'){startGameClock(session.started_at);if(!demo)refreshMultiplayerState();renderMap();}}
 async function createSession(){
  const nickname=cleanName($('hostName').value); if(!nickname){toast('Choisissez un pseudonyme.',true);return;}
  if(!db){startDemo(nickname,true);return;}
@@ -216,7 +216,7 @@ function startDemo(nickname,host,code){
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
  localPrices={...DEMO_PRICES};
- localAiLastExpand=Date.now();localDemoAlliances=[];localFortifications={};localInfrastructure={};localArtillery={};localArtilleryReady={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Angleterre':'demo-ai','Ecosse':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai',"Ukraine de l'Ouest":'demo-ai',"Ukraine de l'Est":'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
+ localAiLastExpand=Date.now();localAiLastAttack=Date.now();lastVictoryAnnounced=null;localDemoAlliances=[];localFortifications={};localInfrastructure={};localArtillery={};localArtilleryReady={};mapZoom=1;mapPan={x:0,y:0};localOwners={'Espagne':userId,'France':userId,'Benelux':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Angleterre':'demo-ai','Ecosse':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Yougoslavie':'demo-ai',"Ukraine de l'Ouest":'demo-ai',"Ukraine de l'Est":'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
  window.localOwners=localOwners; window.localGarrisons=localGarrisons;
  localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]===userId?100:localOwners[n]?24:12]));window.localGarrisons=localGarrisons;pendingMovements=[];conqueredAt={};
@@ -238,6 +238,7 @@ let multiplayerState=null,multiplayerTicker=null,stateRefreshBusy=false;
 function regionConfig(){const links={'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie',"Ukraine de l'Est"],"Ukraine de l'Ouest":['Pologne','Biélorussie','Roumanie','Moldavie',"Ukraine de l'Est"],"Ukraine de l'Est":['Russie du Sud',"Ukraine de l'Ouest"],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud',"Ukraine de l'Ouest"]};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
+ if(state.victory){currentSession.status='finished';const stamp=state.victory.at||state.victory.winner;if(lastVictoryAnnounced!==stamp){lastVictoryAnnounced=stamp;toast(`Victoire de ${state.victory.nickname||'un joueur'} : ${state.victory.owned}/${state.victory.total} régions contrôlées.`);}}
  const regions=state.regions||{},players=state.players||{};
  localOwners={};localGarrisons={};window.localOwners=localOwners;window.localGarrisons=localGarrisons;localFortifications={};localInfrastructure={};localArtillery={};localArtilleryReady={};conqueredAt={};pendingMovements=[];pendingBattles=[];
  for(const [name,r] of Object.entries(regions)){localOwners[name]=r.owner;localGarrisons[name]=Number(r.troops||0);localFortifications[name]=Number(r.fort||0);localInfrastructure[name]=Number(r.infra||0);localArtillery[name]=Number(r.artillery||0);localArtilleryReady[name]=Number(r.artillery_ready_at||0)*1000;if(r.conquered_at)conqueredAt[name]=Number(r.conquered_at)*1000;}
@@ -384,12 +385,58 @@ async function cancelAssault(id){
  }
  pendingMovements=pendingMovements.filter(m=>m.id!==id);renderMap();renderResources();renderBattleAlerts();updateProvincePanel();toast('Assaut annulé : soldats et pétrole restitués.');
 }
-function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendingMovements.filter(m=>m.arrivalAt<=now);pendingMovements=pendingMovements.filter(m=>m.arrivalAt>now);arrived.forEach(resolveMovement);resolveLocalBattles();updateProvincePanel();}
+function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendingMovements.filter(m=>m.arrivalAt<=now);pendingMovements=pendingMovements.filter(m=>m.arrivalAt>now);arrived.forEach(resolveMovement);resolveLocalBattles();checkLocalVictory();updateProvincePanel();}
 function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);movementTicker=setInterval(movementTick,1000);}
+function runLocalAI(){
+ if(!localDemo||currentSession?.status!=='active')return;
+ const now=Date.now();
+ let aiOwned=Object.keys(localOwners).filter(n=>localOwners[n]==='demo-ai');
+ if(now-localAiLastExpand>=60000){
+  const targets=[...new Set(aiOwned.flatMap(n=>ADJACENCY[n]||[]))].filter(n=>PRODUCTION[n]&&localOwners[n]==null);
+  if(targets.length){const target=targets[Math.floor(Math.random()*targets.length)];localOwners[target]='demo-ai';localGarrisons[target]=16;localAiLastExpand=now;renderMap();}
+ }
+ if(now-localAiLastAttack>=30000){
+  aiOwned=Object.keys(localOwners).filter(n=>localOwners[n]==='demo-ai');
+  const sources=aiOwned.filter(n=>(localGarrisons[n]||0)>=20).sort((a,b)=>(localGarrisons[b]||0)-(localGarrisons[a]||0));
+  let source=null,target=null;
+  for(const candidate of sources){
+   const enemies=(ADJACENCY[candidate]||[]).filter(n=>localOwners[n]===userId).sort((a,b)=>(localGarrisons[a]||0)-(localGarrisons[b]||0));
+   if(enemies.length){source=candidate;target=enemies[0];break;}
+  }
+  if(source&&target){
+   const attackers=Math.max(1,Math.floor((localGarrisons[source]||0)*0.6));
+   const defenders=Math.max(0,localGarrisons[target]||0);
+   const attackPower=attackers*(0.9+Math.random()*0.2);
+   const defensePower=defenders*1.35*(0.9+Math.random()*0.2)*(1+(localFortifications[target]||0)*0.35);
+   localGarrisons[source]=Math.max(1,(localGarrisons[source]||0)-attackers);
+   if(attackPower>defensePower){
+    localOwners[target]='demo-ai';localGarrisons[target]=Math.max(1,Math.floor(attackers-defenders*0.5));delete conqueredAt[target];
+    toast('L’IA a conquis '+target+'.',true);
+   }else{
+    localGarrisons[source]=Math.max(1,localGarrisons[source]-Math.max(1,Math.ceil(attackers*0.35)));
+    localGarrisons[target]=Math.max(0,defenders-Math.max(1,Math.ceil(attackers*0.15)));
+   }
+   renderMap();
+  }
+  localAiLastAttack=now;
+ }
+ for(const region of aiOwned)if((localGarrisons[region]||0)<50)localGarrisons[region]=Math.min(50,(localGarrisons[region]||0)+1);
+}
+function checkLocalVictory(){
+ if(!localDemo||currentSession?.status!=='active')return false;
+ const total=Object.keys(PRODUCTION).length,owned=Object.values(localOwners).filter(owner=>owner===userId).length;
+ if(total>0&&owned>=Math.ceil(total*0.8)){
+  currentSession.status='finished';
+  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);if(movementTicker)clearInterval(movementTicker);
+  toast('Victoire ! '+owned+'/'+total+' régions contrôlées (80%).');
+  return true;
+ }
+ return false;
+}
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
-  if(Date.now()-localAiLastExpand>=120000){const aiOwned=Object.keys(localOwners).filter(n=>localOwners[n]==='demo-ai');const targets=[...new Set(aiOwned.flatMap(n=>ADJACENCY[n]||[]))].filter(n=>PRODUCTION[n]&&!localOwners[n]);if(targets.length){const target=targets[Math.floor(Math.random()*targets.length)];localOwners[target]='demo-ai';localGarrisons[target]=12;localAiLastExpand=Date.now();renderMap();}}for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;let ownedRegionCount=0;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){ownedRegionCount++;const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate*1.5;}}currentPlayer.cash=Number(currentPlayer.cash||0)+ownedRegionCount*2;
+  runLocalAI();for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;let ownedRegionCount=0;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){ownedRegionCount++;const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate*1.5;}}currentPlayer.cash=Number(currentPlayer.cash||0)+ownedRegionCount*2;
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
   const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
@@ -397,7 +444,7 @@ function startLocalSimulation(){
    for(const [province,owner] of Object.entries(localOwners)){if(owner===userId&&left>0){const loss=Math.min(localGarrisons[province]||0,left);localGarrisons[province]-=loss;left-=loss;}}
    currentPlayer.soldiers=Math.max(0,troops-losses);toast('Pénurie de nourriture : '+losses+' soldats perdus.',true);renderMap();
   }
-  resolveLocalArtillery();renderResources();updateProvincePanel();
+  resolveLocalArtillery();renderResources();renderMap();checkLocalVictory();updateProvincePanel();
  },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
@@ -424,11 +471,10 @@ async function moveArmyBetween(from,to,amount){
  toast('Assaut regroupé sur '+to+' : '+total+' soldats · arrivée estimée dans '+Math.ceil((Math.max(...pendingMovements.filter(m=>m.to===to&&m.owner===userId).map(m=>m.arrivalAt))-Date.now())/1000)+' s.');renderMap();renderBattleAlerts();movementTick();
 }
 function finishLocalGame(){
- if(!localDemo)return;const owned=Object.values(localOwners).filter(v=>v===userId).length;
- const enemy=Object.values(localOwners).filter(v=>v==='demo-ai').length;
- const totalTroops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);const score=owned*100+Math.floor(currentPlayer.cash/100)+totalTroops;
- const rival=enemy*100+Math.floor((demoPlayers[1]?.cash||0)/100)+(demoPlayers[1]?.soldiers||0);
- toast(score>=rival?`Victoire ! ${owned} provinces contrôlées.`:`Défaite. ${owned} provinces contrôlées.`,score<rival);
+ if(!localDemo)return;
+ const owned=Object.values(localOwners).filter(v=>v===userId).length,total=Object.keys(PRODUCTION).length;
+ if(owned>=Math.ceil(total*0.8))toast('Victoire ! '+owned+'/'+total+' régions contrôlées (80%).');
+ else toast('Fin de partie : '+owned+'/'+total+' régions. Il fallait en contrôler 80%.',true);
  currentSession.status='finished';
 }
 async function recruit(amount=25){
