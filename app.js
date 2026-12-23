@@ -105,7 +105,6 @@ function mergeMapGroup(label,members,resource,center,color){
 mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
 mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
 mergeMapGroup('Îles britanniques',['Irlande','Royaume-Uni'],'Charbon',[268,425],'#6387a7');
-mergeMapGroup('Îles britanniques',['Irlande','Royaume-Uni'],'Charbon',[268,425],'#6387a7');
 const UKRAINE_ORIGINAL_SHAPE=MAP_SHAPES.Ukraine;
 if(UKRAINE_ORIGINAL_SHAPE){
  const idx=provinces.findIndex(p=>p[0]==='Ukraine');
@@ -134,7 +133,7 @@ if(RUSSIA_ORIGINAL_SHAPE){
  COUNTRY_COLORS['Russie du Nord']='#d07f8b';COUNTRY_COLORS['Russie du Sud']='#b96876';
  PRODUCTION['Russie du Nord']=['Charbon',2];PRODUCTION['Russie du Sud']=['Bois',2];
  ADJACENCY['Russie du Nord']=['Norvège','Finlande','Pays baltes'];
- ADJACENCY['Russie du Sud']=['Pays baltes','Biélorussie','Ukraine du Nord','Ukraine du Sud'];
+ ADJACENCY['Russie du Sud']=['Pays baltes','Biélorussie',"Ukraine de l'Ouest","Ukraine de l'Est"];
  for(const n of Object.keys(ADJACENCY)){if(n!=='Russie du Nord'&&n!=='Russie du Sud')ADJACENCY[n]=ADJACENCY[n].map(x=>x==='Russie'?(n==='Norvège'||n==='Finlande'?'Russie du Nord':'Russie du Sud'):x);}
  delete MAP_SHAPES.Russie;delete MAP_CENTERS.Russie;delete MAP_LABELS.Russie;delete MAP_LABEL_CENTERS.Russie;delete REGION_SCALE.Russie;delete COUNTRY_COLORS.Russie;delete PRODUCTION.Russie;delete ADJACENCY.Russie;
 }
@@ -218,7 +217,7 @@ function applyMultiplayerState(state){
  ownerColors={};const playerEntries=Array.isArray(players)?players.map(p=>[p.user_id,p]):Object.entries(players);playerEntries.forEach(([key,p],i)=>{const id=p?.user_id||key;if(id)ownerColors[String(id).toLowerCase()]=p?.faction_color||FACTION_COLORS[i%FACTION_COLORS.length];});
  const me=Array.isArray(players)?players.find(p=>p.user_id===userId):players[userId];if(me&&currentPlayer){currentPlayer={...currentPlayer,...me,resources:{...me.resources}};currentPlayer.user_id=userId;}
  const startCountry=me?.start_country||Object.keys(regions).find(name=>regions[name]?.owner===userId)||'—';
- const flagMap={'Irlande':'🇮🇪','Royaume-Uni':'🇬🇧','Norvège':'🇳🇴','Suède':'🇸🇪','Finlande':'🇫🇮','Portugal':'🇵🇹','Espagne':'🇪🇸','France':'🇫🇷','Belgique':'🇧🇪','Pays-Bas':'🇳🇱','Allemagne':'🇩🇪','Danemark':'🇩🇰','Pays baltes':'🇪🇪','Pologne':'🇵🇱','Biélorussie':'🇧🇾','Suisse':'🇨🇭','Tchéquie':'🇨🇿','Autriche':'🇦🇹','Italie':'🇮🇹','Hongrie':'🇭🇺','Croatie':'🇭🇷','Serbie':'🇷🇸','Grèce':'🇬🇷','Roumanie':'🇷🇴','Ukraine':'🇺🇦','Turquie':'🇹🇷','Russie':'🇷🇺','Slovaquie':'🇸🇰','Slovénie':'🇸🇮','Bosnie':'🇧🇦','Monténégro':'🇲🇪','Albanie':'🇦🇱','Macédoine':'🇲🇰','Bulgarie':'🇧🇬','Moldavie':'🇲🇩'};
+ const flagMap={'Îles britanniques':'🇬🇧','Norvège':'🇳🇴','Suède':'🇸🇪','Finlande':'🇫🇮','Portugal':'🇵🇹','Espagne':'🇪🇸','France':'🇫🇷','Belgique':'🇧🇪','Pays-Bas':'🇳🇱','Allemagne':'🇩🇪','Danemark':'🇩🇰','Pays baltes':'🇪🇪','Pologne':'🇵🇱','Biélorussie':'🇧🇾','Suisse':'🇨🇭','Tchéquie':'🇨🇿','Autriche':'🇦🇹','Italie':'🇮🇹','Hongrie':'🇭🇺','Croatie':'🇭🇷','Serbie':'🇷🇸','Grèce':'🇬🇷','Roumanie':'🇷🇴',"Ukraine de l'Ouest":'🇺🇦',"Ukraine de l'Est":'🇺🇦','Turquie':'🇹🇷','Russie':'🇷🇺','Slovaquie':'🇸🇰','Slovénie':'🇸🇮','Bosnie':'🇧🇦','Monténégro':'🇲🇪','Albanie':'🇦🇱','Macédoine':'🇲🇰','Bulgarie':'🇧🇬','Moldavie':'🇲🇩'};
  $('playerCountry').textContent=String(startCountry).toLocaleUpperCase('fr-FR');$('playerFlag').textContent=flagMap[startCountry]||'🏳️';
  $('gameTitle').textContent='Opération '+(startCountry==='—'?'Frontline':startCountry);
  renderResources();renderMap();refreshMarket();updateProvincePanel();
