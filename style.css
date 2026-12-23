@@ -266,3 +266,24 @@
 .available-attack-route:has(.sea) circle{fill:#73d8ed}
 
 .cash-resource .empire-net{display:block;font-size:10px;font-weight:800;margin-top:3px;white-space:nowrap;color:#62df8a}
+
+
+/* Mobile map readability and alliance controls */
+@media(max-width:760px){
+  .region-name{font-size:16px!important;font-weight:900!important;stroke-width:4px!important}
+  .region-resource{font-size:20px!important;font-weight:900!important;stroke-width:3px!important}
+  .resource-marker image{width:29px!important;height:29px!important}
+  .region-troops{font-size:13px!important;stroke-width:3px!important}
+  .region-income{font-size:11px!important;stroke-width:3px!important}
+  .resource-bar{gap:5px;overflow-x:auto;padding:7px 5px}
+  .resource-stock,.empire-army{min-width:88px;padding:8px 6px}
+  .resource-stock small{font-size:10px!important}
+  .resource-stock .resource-icon{width:25px;height:25px}
+  .resource-stock b,.empire-army b{font-size:16px!important}
+  .resource-stock .empire-net,.cash-resource .empire-net{font-size:11px!important}
+  .map-controls-hint,.map-legend{font-size:12px;line-height:1.45}
+}
+.alliance-duration{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;padding:12px;background:#172633;border:1px solid #344957;border-radius:8px}
+.alliance-duration label{font-size:12px;color:#c1d0d9;font-weight:700}
+.alliance-duration select{min-width:140px;padding:9px 10px;background:#0e1922;color:#fff;border:1px solid #405667;border-radius:6px}
+.alliance-status.accepted{color:#7ee0a1}
