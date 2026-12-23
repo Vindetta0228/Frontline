@@ -198,7 +198,7 @@ function makeDetailedMap(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  const baseNames=Object.keys(CLASSIC_MAP_DATA.shapes).filter(n=>CLASSIC_MAP_DATA.production[n]);
  const regions=baseNames.map((name,index)=>({name,index,path:new Path2D(CLASSIC_MAP_DATA.shapes[name]),center:CLASSIC_MAP_DATA.centers[name]||[500,350],bounds:splitRegionBounds(name),clip:'detail-country-'+index}));
- const hexRadius=22,stepX=hexRadius*1.5,stepY=Math.sqrt(3)*hexRadius;
+ const hexRadius=20,stepX=hexRadius*1.5,stepY=Math.sqrt(3)*hexRadius;
  const candidates=[];
  ctx.lineWidth=hexRadius*1.9;
  for(let col=0,x=150;x<=950;x+=stepX,col++){
@@ -258,10 +258,10 @@ function setMapMode(mode){
   replaceObject(MAP_LABELS,CLASSIC_MAP_DATA.labels);replaceObject(MAP_LABEL_CENTERS,CLASSIC_MAP_DATA.labelCenters);
   replaceObject(PRODUCTION,CLASSIC_MAP_DATA.production);replaceObject(ADJACENCY,CLASSIC_MAP_DATA.adjacency);
   replaceObject(COUNTRY_COLORS,CLASSIC_MAP_DATA.colors);replaceObject(REGION_SCALE,CLASSIC_MAP_DATA.scale);
-  provinces=CLASSIC_MAP_DATA.provinces.map(p=>[...p]);MAP_REGION_CLIPS={};DETAILED_CLIP_DEFS='';
+  provinces=CLASSIC_MAP_DATA.provinces.map(p=>[...p]);MAP_REGION_CLIPS={};DETAILED_CLIP_DEFS='';selectedProvince='France';
   for(const pair of CLASSIC_MAP_DATA.seaPairs)SEA_CROSSINGS.add(pair);
  }else{
-  const count=makeDetailedMap();
+  const count=makeDetailedMap();selectedProvince=Object.keys(PRODUCTION)[0]||'France';
   return count;
  }
  return Object.keys(PRODUCTION).length;
