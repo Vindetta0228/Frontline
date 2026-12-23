@@ -189,9 +189,16 @@ async function multiplayerAction(action,payload={}){
  if(error){toast(error.message||'Action refusée.',true);return false;}
  applyMultiplayerState(data);return true;
 }
+let multiplayerTickBusy=false;
 function startMultiplayerTicker(){
  if(multiplayerTicker)clearInterval(multiplayerTicker);
- multiplayerTicker=setInterval(()=>{if(!localDemo&&currentSession?.status==='active')db.rpc('frontline_tick',{p_session_id:currentSession.id}).then(({data,error})=>{if(error)throw error;applyMultiplayerState(data);}).catch(e=>console.error(e));},3000);
+ multiplayerTicker=setInterval(async()=>{
+  if(localDemo||currentSession?.status!=='active'||multiplayerTickBusy)return;
+  multiplayerTickBusy=true;
+  try{const {data,error}=await db.rpc('frontline_tick',{p_session_id:currentSession.id});if(error)throw error;applyMultiplayerState(data);}
+  catch(e){console.error(e);toast('Synchronisation des combats : '+(e.message||'erreur serveur'),true);}
+  finally{multiplayerTickBusy=false;}
+ },3000);
 }
 
 async function startGame(){
