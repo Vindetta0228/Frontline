@@ -138,3 +138,16 @@
 .region-name{fill:#fff;font-family:'DM Sans',sans-serif;font-weight:800;stroke:#101923;stroke-width:2.8px}
 .region-resource-bg{fill:#101923;fill-opacity:.94;stroke:#e6edf0;stroke-opacity:.8;stroke-width:.8}
 .region-resource{fill:#fff2cf;font:800 9px 'DM Sans',sans-serif;stroke:#101923;stroke-width:1.5px}
+
+.region-shape.merged-region{stroke:none!important;filter:none}
+.region-shape.merged-region.selected{stroke:#fff!important;stroke-width:2.5}
+.region-label{pointer-events:none}
+.region-name{paint-order:stroke;stroke:#101923;stroke-width:3px;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+.battle-alerts{margin:12px 0;padding:10px;border:1px solid #394957;border-radius:10px;background:#111d28}
+.battle-heading{font-size:10px;letter-spacing:1.2px;font-weight:900;color:#aab9c5;margin-bottom:8px}
+.battle-empty{font-size:12px;color:#8fa0ad}
+.battle-card{position:relative;padding:9px 9px 9px 62px;margin:7px 0;border-radius:7px;background:#263543;border-left:3px solid #d45a4e;min-height:48px}
+.battle-card.battle-defend{border-left-color:#e0a34c}
+.battle-card b{display:block;font-size:12px;color:#fff}
+.battle-card small{display:block;color:#b9c6cf;font-size:10px;margin-top:3px}
+.battle-timer{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:900;color:#ffd27b;font-variant-numeric:tabular-nums}
