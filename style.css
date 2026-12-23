@@ -298,3 +298,6 @@
   .region-resource{font-size:17px;font-weight:900!important}
   .resource-marker image{width:30px!important;height:30px!important}
 }
+
+/* Artillery controls */
+.region-artillery{font-size:17px;fill:#ffd27a;stroke:#18232c;stroke-width:.7px;paint-order:stroke;pointer-events:none}.build-panel select{width:100%;min-width:0;background:#17232d;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:11px}.build-panel #fireArtilleryBtn{margin-top:5px}
