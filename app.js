@@ -245,7 +245,7 @@ function renderMap(){
   const resourceOffset=[0,16],rx=x+resourceOffset[0],ry=y+resourceOffset[1];
   const yieldValue=Number(production[1]||0),yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
-   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-23" y="-12" width="25" height="25" preserveAspectRatio="xMidYMid meet"/><text x="7" y="8" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
+   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-22" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
    : '';
   return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
    '<g class="region-label" transform="'+labelTransform+'"><text x="'+x+'" y="'+(y-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" x="'+x+'" y="'+(y+28)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text></g>';
@@ -335,7 +335,7 @@ function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);m
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
-  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
+  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
   const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
