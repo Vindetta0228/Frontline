@@ -198,7 +198,7 @@ async function startGame(){
 function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+3600000;if(timerInterval)clearInterval(timerInterval);const tick=()=>{const left=Math.max(0,endAt-Date.now());$('timer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;if(left===0){clearInterval(timerInterval);if(localDemo)finishLocalGame();toast('Fin de partie !');}};tick();timerInterval=setInterval(tick,1000);renderResources();renderMap();refreshMarket();}
 function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
 function ownerOf(name){return localDemo||multiplayerState?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
-let dragState=null;
+let dragState=null,suppressMapClick=false;
 let movementTicker=null;
 const RECRUIT_COOLDOWN_MS=120000;
 function renderMap(){
@@ -214,7 +214,7 @@ function renderMap(){
  svg.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+'</g></svg>';
  const mapSvg=svg.querySelector('svg');
  mapSvg.addEventListener('wheel',e=>{e.preventDefault();mapZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
- mapSvg.addEventListener('click',e=>{const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
+ mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
  mapSvg.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-province]');if(!p||ownerOf(p.dataset.province)!==userId)return;dragState={from:p.dataset.province,x:e.clientX,y:e.clientY,moved:false};mapSvg.setPointerCapture(e.pointerId);});
  mapSvg.addEventListener('pointermove',e=>{if(dragState&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
  mapSvg.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,moved=dragState.moved;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-province]');const to=target?.dataset.province;dragState=null;if(moved&&to&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}else if(!moved)selectProvince(from);});
