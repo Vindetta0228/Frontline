@@ -93,7 +93,7 @@ const SEA_CROSSINGS=new Set([
  ['Italie','Grèce'],['Italie','Albanie'],['Italie','Monténégro'],
  ['Suède','Pays baltes'],['Finlande','Pays baltes'],['Finlande','Danemark'],
  ['Norvège','Danemark'],['Suède','Allemagne'],['Suède','Pologne'],
- ['France','Portugal'],['Benelux','Portugal'],['France','Irlande'],
+ ['France','Portugal'],['Benelux','Portugal'],['Benelux','Angleterre'],['Benelux','Norvège'],['France','Irlande'],
  ['Grèce','Roumanie'],['Roumanie','Turquie'],['Ukraine de l\'Ouest','Turquie'],
  ['Portugal','Angleterre'],['Portugal','Irlande'],['Portugal','France'],['Portugal','Benelux']
 ].map(pair=>pair.slice().sort((a,b)=>a.localeCompare(b,'fr')).join('|')));
@@ -316,13 +316,13 @@ function renderMap(){
   const x=center[0],y=center[1],d=MAP_SHAPES[name]||'',labelCenter=MAP_LABEL_CENTERS[name]||center,lx=labelCenter[0],ly=labelCenter[1];
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
-  const relation=owner?(owner===userId?'own':'enemy'):'neutral';
+  const relation=owner?(owner===userId?'own':'enemy'):'neutral',priorityRegion=['Albanie','Bulgarie'].includes(name);
   const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':name==='Ecosse'?'clip-scotland':name==='Angleterre'?'clip-england':null;
   const fortLevel=Number(localFortifications[name]||0);
   const fortMarkup=fortLevel>0?'<g class="region-fort" pointer-events="none"><text x="'+(lx-10)+'" y="'+(ly-7)+'">♜</text>'+(fortLevel>1?'<text class="fort-level" x="'+(lx+3)+'" y="'+(ly-7)+'">II</text>':'')+'</g>':'';
   const artilleryMarkup=(localArtillery[name]||0)>0?'<text class="region-artillery" x="'+(lx+23)+'" y="'+(ly-7)+'">⌖</text>':'';
   const tooltip=production[0]+' +'+(Number(production[1]||0)*3)+'/min · '+Number(troops).toLocaleString('fr-FR')+' soldats · +4 $/min';
-  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+fortMarkup+artilleryMarkup;
+  return '<path class="region-shape '+relation+(priorityRegion?' priority-region':'')+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+fortMarkup+artilleryMarkup;
  }).join('');
   const bulgariaOwner=ownerOf('Bulgarie'),bulgariaColor=bulgariaOwner?factionColor(bulgariaOwner):(COUNTRY_COLORS.Bulgarie||'#657785');
   
