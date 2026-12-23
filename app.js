@@ -104,6 +104,23 @@ function mergeMapGroup(label,members,resource,center,color){
 }
 mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
 mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
+const RUSSIA_ORIGINAL_SHAPE=MAP_SHAPES.Russie;
+if(RUSSIA_ORIGINAL_SHAPE){
+ const idx=provinces.findIndex(p=>p[0]==='Russie');
+ if(idx>=0)provinces.splice(idx,1,['Russie du Nord','neutral',''],['Russie du Sud','neutral','']);
+ MAP_SHAPES['Russie du Nord']=RUSSIA_ORIGINAL_SHAPE;MAP_SHAPES['Russie du Sud']=RUSSIA_ORIGINAL_SHAPE;
+ MAP_CENTERS['Russie du Nord']=[805,205];MAP_CENTERS['Russie du Sud']=[815,430];
+ MAP_LABELS['Russie du Nord']='Russie du Nord';MAP_LABELS['Russie du Sud']='Russie du Sud';
+ MAP_LABEL_CENTERS['Russie du Nord']=[820,200];MAP_LABEL_CENTERS['Russie du Sud']=[825,430];
+ REGION_SCALE['Russie du Nord']=1;REGION_SCALE['Russie du Sud']=1;
+ COUNTRY_COLORS['Russie du Nord']='#d07f8b';COUNTRY_COLORS['Russie du Sud']='#b96876';
+ PRODUCTION['Russie du Nord']=['Charbon',2];PRODUCTION['Russie du Sud']=['Bois',2];
+ ADJACENCY['Russie du Nord']=['Norvège','Finlande','Pays baltes'];
+ ADJACENCY['Russie du Sud']=['Pays baltes','Biélorussie','Ukraine'];
+ for(const n of Object.keys(ADJACENCY)){if(n!=='Russie du Nord'&&n!=='Russie du Sud')ADJACENCY[n]=ADJACENCY[n].map(x=>x==='Russie'?(n==='Norvège'||n==='Finlande'?'Russie du Nord':'Russie du Sud'):x);}
+ delete MAP_SHAPES.Russie;delete MAP_CENTERS.Russie;delete MAP_LABELS.Russie;delete MAP_LABEL_CENTERS.Russie;delete REGION_SCALE.Russie;delete COUNTRY_COLORS.Russie;delete PRODUCTION.Russie;delete ADJACENCY.Russie;
+}
+
 delete MAP_CENTERS.Bosnie;delete MAP_LABELS.Bosnie;delete MAP_LABEL_CENTERS.Bosnie;
 
 
@@ -164,7 +181,7 @@ function escapeHtml(s=''){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function subscribeSession(){if(!db||!currentSession)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel('session-'+currentSession.id).on('postgres_changes',{event:'*',schema:'public',table:'game_players',filter:`session_id=eq.${currentSession.id}`},()=>{refreshLobby();refreshDiplomacy();}).on('postgres_changes',{event:'*',schema:'public',table:'game_sessions',filter:`id=eq.${currentSession.id}`},async()=>{const {data}=await db.from('game_sessions').select('*').eq('id',currentSession.id).single();if(data){currentSession=data;if(data.status==='active'){showView('game');startGameClock(data.started_at);refreshMultiplayerState();startMultiplayerTicker();}refreshLobby();}}).on('postgres_changes',{event:'*',schema:'public',table:'frontline_states',filter:`session_id=eq.${currentSession.id}`},payload=>{if(payload.new?.state)applyMultiplayerState(payload.new.state);}).on('postgres_changes',{event:'*',schema:'public',table:'market_orders',filter:`session_id=eq.${currentSession.id}`},refreshMarket).on('postgres_changes',{event:'*',schema:'public',table:'game_alliances',filter:`session_id=eq.${currentSession.id}`},refreshDiplomacy).subscribe();}
 
 let multiplayerState=null,multiplayerTicker=null,stateRefreshBusy=false;
-function regionConfig(){const links={Russie:['Norvège','Finlande','Pays baltes','Biélorussie','Ukraine'],Norvège:['Russie'],Finlande:['Russie'], 'Pays baltes':['Russie'],'Biélorussie':['Russie'],'Ukraine':['Russie']};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
+function regionConfig(){const links={'Russie du Nord':['Norvège','Finlande','Pays baltes'],'Russie du Sud':['Pays baltes','Biélorussie','Ukraine'],Norvège:['Russie du Nord'],Finlande:['Russie du Nord'],'Pays baltes':['Russie du Nord','Russie du Sud'],'Biélorussie':['Russie du Sud'],Ukraine:['Russie du Sud']};return Object.keys(PRODUCTION).map(name=>({name,production:PRODUCTION[name],neighbors:[...new Set([...(ADJACENCY[name]||[]),...(links[name]||[])])],center:MAP_CENTERS[name]||null,sea_neighbors:seaNeighborsFor(name)}));}
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
  const regions=state.regions||{},players=state.players||{};
@@ -242,19 +259,19 @@ function renderMap(){
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
-  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);
+  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':null;
   const labelTransform='translate('+lx+' '+ly+') scale('+(1/mapZoom)+') translate('+(-lx)+' '+(-ly)+')';
   const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
   const yieldValue=Number(production[1]||0),yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
    ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-22" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
    : '';
-  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
-   '<g class="region-label" transform="'+labelTransform+'"><text x="'+lx+'" y="'+(ly-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" x="'+lx+'" y="'+(ly+28)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text></g>';
+  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats · +1 $/min</title></path>'+
+   '<g class="region-label" transform="'+labelTransform+'"><text x="'+lx+'" y="'+(ly-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" x="'+lx+'" y="'+(ly+28)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text><text class="region-income" x="'+lx+'" y="'+(ly+40)+'">+$1/min</text></g>';
  }).join('');
  const battleMarks=(pendingBattles||[]).map(b=>{const c=MAP_CENTERS[b.to];if(!c)return '';const left=Math.max(0,Number(b.resolve_at||0)-Math.floor(Date.now()/1000));const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');return '<g class="map-battle-marker" pointer-events="none"><circle cx="'+c[0]+'" cy="'+(c[1]-42)+'" r="19"/><text x="'+c[0]+'" y="'+(c[1]-38)+'">'+label+'</text><text class="battle-force" x="'+c[0]+'" y="'+(c[1]-17)+'">⚔ '+Number(b.troops||0)+'</text></g>';}).join('');
   const movementMarks=pendingMovements.map(m=>{const a=MAP_CENTERS[m.from],b=MAP_CENTERS[m.to];if(!a||!b)return '';const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.max(1,Math.hypot(dx,dy)),off=m.seaSeconds?Math.min(58,len*.2):0,cx=(a[0]+b[0])/2-dy/len*off,cy=(a[1]+b[1])/2+dx/len*off,x=m.seaSeconds?cx:(a[0]+b[0])/2,y=m.seaSeconds?cy:(a[1]+b[1])/2,path=m.seaSeconds?'M '+a[0]+' '+a[1]+' Q '+cx+' '+cy+' '+b[0]+' '+b[1]:'M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1];return '<g class="army-movement" opacity=".62" pointer-events="none"><path class="movement-route" d="'+path+'"/><circle class="movement-marker" cx="'+x+'" cy="'+y+'" r="17"/><text class="movement-icon" x="'+x+'" y="'+(y+5)+'">⚔</text><text class="movement-count" x="'+x+'" y="'+(y+29)+'">'+m.amount+'</text></g>';}).join('');
- host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe">'+paths+movementMarks+battleMarks+'</svg>';
+ host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="clip-russia-north"><rect x="700" y="0" width="300" height="300"/></clipPath><clipPath id="clip-russia-south"><rect x="700" y="300" width="300" height="400"/></clipPath></defs>'+paths+movementMarks+battleMarks+'</svg>';
  const mapSvg=host.querySelector('svg');
  mapSvg.addEventListener('wheel',e=>{e.preventDefault();const oldZoom=mapZoom;const nextZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(nextZoom===oldZoom)return;mapZoom=nextZoom;if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
  mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
@@ -337,7 +354,7 @@ function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);m
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
-  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
+  for(const resource of RESOURCES)currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+(BASE_PRODUCTION[resource]||0)/2;let ownedRegionCount=0;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){ownedRegionCount++;const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}currentPlayer.cash=Number(currentPlayer.cash||0)+ownedRegionCount*0.5;
   const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
   const foodDue=troops*0.005,food=currentPlayer.resources.Nourriture||0;
   if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
