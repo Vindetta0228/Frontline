@@ -8,6 +8,8 @@ let userId = null, currentSession = null, currentPlayer = null, realtimeChannel 
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
 let localDemo = false;
 let localOwners={}, localGarrisons={}, pendingMovements=[], conqueredAt={}, localDemoAlliances=[];
+// Expose shared state for map callbacks and inline browser handlers.
+window.localOwners=localOwners; window.localGarrisons=localGarrisons;
 let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0};
 const RESOURCES = ['Nourriture','Bois','Fer','Charbon','Pétrole'];
 const RESOURCE_IMAGES = {Nourriture:'nourriture',Bois:'bois',Fer:'fer',Charbon:'charbon',Pétrole:'petrole'};
@@ -157,7 +159,7 @@ function regionConfig(){return Object.keys(PRODUCTION).map(name=>({name,producti
 function applyMultiplayerState(state){
  if(!state)return;multiplayerState=state;localDemo=false;
  const regions=state.regions||{},players=state.players||{};
- localOwners={};localGarrisons={};localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];
+ localOwners={};localGarrisons={};window.localOwners=localOwners;window.localGarrisons=localGarrisons;localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];
  for(const [name,r] of Object.entries(regions)){localOwners[name]=r.owner;localGarrisons[name]=Number(r.troops||0);localFortifications[name]=Number(r.fort||0);localInfrastructure[name]=Number(r.infra||0);if(r.conquered_at)conqueredAt[name]=Number(r.conquered_at)*1000;}
  pendingMovements=(state.movements||[]).map(m=>({from:m.from,to:m.to,amount:Number(m.amount),arrivalAt:Number(m.arrival_at)*1000}));
  const me=players[userId];if(me&&currentPlayer){currentPlayer={...currentPlayer,...me,resources:{...me.resources}};currentPlayer.user_id=userId;}
