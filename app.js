@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 let userId = null, currentSession = null, currentPlayer = null, realtimeChannel = null;
 let side = 'buy', selectedProvince = 'France', timerInterval = null, endAt = null;
 let localDemo = false;
+let localOwners={}, localGarrisons={}, pendingMovements=[], conqueredAt={}, localDemoAlliances=[];
 let localFortifications={}, localInfrastructure={}, mapZoom=1, mapPan={x:0,y:0};
 const RESOURCES = ['Nourriture','Bois','Fer','Charbon','Pétrole'];
 const RESOURCE_IMAGES = {Nourriture:'nourriture',Bois:'bois',Fer:'fer',Charbon:'charbon',Pétrole:'petrole'};
