@@ -243,8 +243,8 @@ function renderMap(){
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
   const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);
-  const labelTransform=transform+' translate('+x+' '+y+') scale('+(1/mapZoom)+') translate('+(-x)+' '+(-y)+')';
-  const resourceOffset=[0,16],rx=x+resourceOffset[0],ry=y+resourceOffset[1];
+  const labelTransform='translate('+lx+' '+ly+') scale('+(1/mapZoom)+') translate('+(-lx)+' '+(-ly)+')';
+  const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
   const yieldValue=Number(production[1]||0),yieldClass=yieldValue<0?'negative':'positive';
   const labelMarkup=showResources
    ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-22" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
