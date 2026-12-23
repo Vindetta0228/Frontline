@@ -115,9 +115,9 @@ function startDemo(nickname,host,code){
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
  localPrices={...DEMO_PRICES};
- localOwners={'Espagne':userId,'France':userId,'Belgique':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Serbie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai'};
+ localOwners={'Espagne':userId,'France':userId,'Belgique':userId,'Allemagne':userId,'Italie':userId,'Suisse':userId,'Royaume-Uni':'demo-ai','Suède':'demo-ai','Pologne':'demo-ai','Serbie':'demo-ai','Ukraine':'demo-ai','Finlande':'demo-ai','Bulgarie':'demo-ai','Croatie':'demo-ai'};
  Object.keys(PRODUCTION).forEach(n=>{if(!localOwners[n])localOwners[n]=null;});
- localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));
+ localGarrisons=Object.fromEntries(Object.keys(PRODUCTION).map(n=>[n,localOwners[n]?60:0]));pendingMovements=[];conqueredAt={};
  currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
  currentSession=session;setSession(session,currentPlayer,true);
  toast('Mode démonstration : économie et conquête locales. Pour le multijoueur réel, configurez Supabase.');
@@ -136,62 +136,86 @@ function startGameClock(start){if(!start)return;endAt=new Date(start).getTime()+
 function renderResources(){const p=localDemo?currentPlayer:currentPlayer;if(!p)return;const resources=p.resources||{};$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div>`+RESOURCES.map(r=>`<div><small>${ICONS[r]} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b></div>`).join('');}
 function ownerOf(name){return localDemo?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
 let dragState=null;
+let pendingMovements=[], conqueredAt={}, movementTicker=null;
+const RECRUIT_COOLDOWN_MS=120000;
 function renderMap(){
- $('provinceMap').innerHTML=provinces.map((p)=>{const name=p[0],owner=localDemo?localOwners[name]:p[1]==='own'?userId:p[1]==='enemy'?'enemy':null;const cls=owner===userId?'own':owner?'enemy':'neutral';const pos=MAP_POSITIONS[name]||[50,50];const troops=localDemo?(localGarrisons[name]||0):(owner?80:0);return `<button type="button" class="province ${cls} ${selectedProvince===name?'selected':''}" data-province="${name}" style="left:${pos[0]}%;top:${pos[1]}%" aria-label="${name}, ${troops} soldats"><b>${name}</b><small>${owner===userId?'VOUS':owner?'ADVERSE':'NEUTRE'}</small><span class="province-troops">⚔ ${troops}</span></button>`;}).join('');
- document.querySelectorAll('.province').forEach(b=>{
-  b.addEventListener('click',()=>selectProvince(b.dataset.province));
-  b.addEventListener('pointerdown',e=>{const from=b.dataset.province;if(ownerOf(from)!==userId)return;dragState={from,x:e.clientX,y:e.clientY,moved:false};b.classList.add('dragging');});
-  b.addEventListener('pointermove',e=>{if(dragState&&dragState.from===b.dataset.province&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
-  b.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,to=b.dataset.province;const moved=Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));dragState=null;if(moved&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}});
-  b.addEventListener('pointercancel',()=>{dragState=null;document.querySelectorAll('.province.dragging').forEach(x=>x.classList.remove('dragging'));});
- });
- const ownNames=Object.keys(PRODUCTION).filter(n=>ownerOf(n)===userId);
- $('moveFrom').innerHTML=ownNames.map(n=>`<option>${n}</option>`).join('')||'<option value="">Aucune province</option>';
- $('moveTo').innerHTML=Object.keys(PRODUCTION).map(n=>`<option>${n}</option>`).join('');
- if(!ownNames.includes($('moveFrom').value))$('moveFrom').value=ownNames[0]||'';
- selectProvince(selectedProvince in PRODUCTION?selectedProvince:(ownNames[0]||'France'),false);
+ const svg=$('provinceMap');
+ const paths=provinces.map(p=>{
+  const name=p[0],owner=ownerOf(name),cls=owner===userId?'own':owner?'enemy':'neutral';
+  const production=PRODUCTION[name],center=MAP_CENTERS[name]||[500,350],troops=localDemo?(localGarrisons[name]||0):(owner?60:0);
+  const x=center[0],y=center[1],label=MAP_LABELS[name]||name;
+  const d=MAP_SHAPES[name]||'';
+  return '<path class="region-shape '+cls+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
+   '<g class="region-label"><text x="'+x+'" y="'+(y-4)+'" class="region-name">'+escapeHtml(label)+'</text><text x="'+x+'" y="'+(y+10)+'" class="region-resource">'+RESOURCE_MARKS[production[0]]+' +'+production[1]+' · ⚔'+troops+'</text></g>';
+ }).join('');
+ svg.innerHTML='<svg class="europe-svg" viewBox="0 0 1000 700" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+'</g></svg>';
+ const mapSvg=svg.querySelector('svg');
+ mapSvg.addEventListener('click',e=>{const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
+ mapSvg.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-province]');if(!p||ownerOf(p.dataset.province)!==userId)return;dragState={from:p.dataset.province,x:e.clientX,y:e.clientY,moved:false};mapSvg.setPointerCapture(e.pointerId);});
+ mapSvg.addEventListener('pointermove',e=>{if(dragState&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
+ mapSvg.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,moved=dragState.moved;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-province]');const to=target?.dataset.province;dragState=null;if(moved&&to&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}else if(!moved)selectProvince(from);});
+ mapSvg.addEventListener('pointercancel',()=>{dragState=null;});
+ updateProvincePanel();
 }
-function selectProvince(name,rerender=true){
- selectedProvince=name;const p=provinces.find(x=>x[0]===name)||provinces[0];const owner=ownerOf(name);
- $('provinceName').textContent=p[0];$('provinceOwner').textContent=owner===userId?'Votre territoire':owner?'Territoire adverse':'Territoire neutre';
- const prod=PRODUCTION[name];$('provinceProduction').textContent=`${prod[0]} +${prod[1]}/min`;
- $('provinceGarrison').textContent=`${localDemo?(localGarrisons[name]||0):(owner?80:0)} soldats`;
- if(rerender)document.querySelectorAll('.province').forEach(b=>b.classList.toggle('selected',b.dataset.province===name));
+function selectProvince(name,rerender=true){if(!PRODUCTION[name])return;selectedProvince=name;if(rerender)renderMap();else updateProvincePanel();}
+function updateProvincePanel(){
+ const name=selectedProvince,p=provinces.find(x=>x[0]===name)||provinces[0],owner=ownerOf(name),prod=PRODUCTION[name];
+ $('provinceName').textContent=name;$('provinceOwner').textContent=owner===userId?'Votre territoire':owner?'Territoire adverse':'Territoire neutre';
+ $('provinceProduction').textContent=RESOURCE_MARKS[prod[0]]+' '+prod[0]+' +'+prod[1]+'/min';
+ $('provinceGarrison').textContent=(localDemo?(localGarrisons[name]||0):(owner?60:0))+' soldats';
+ const movement=pendingMovements.find(m=>m.from===name||m.to===name);
+ $('movementStatus').textContent=movement?movement.amount+' soldats · '+(movement.from===name?'vers '+movement.to:'depuis '+movement.from)+' · '+Math.max(0,Math.ceil((movement.arrivalAt-Date.now())/1000))+' s':'Aucun mouvement en cours';
+ const cooldown=conqueredAt[name]?Math.max(0,RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[name])):0;
+ $('recruitStatus').textContent=owner!==userId?'Région non contrôlée':cooldown>0?'Disponible dans '+Math.floor(cooldown/60000)+':'+String(Math.ceil(cooldown%60000/1000)).padStart(2,'0'):'Disponible';
+ $('recruitBtn').disabled=!localDemo||owner!==userId||cooldown>0;
+ $('recruitBtn').textContent=cooldown>0?'Recrutement temporairement bloqué':'Recruter 25 soldats · 150 $';
 }
+function movementDuration(amount){return 20+Math.ceil(amount/50)*10;}
+function resolveMovement(m){
+ const {to,amount}=m;
+ if(ownerOf(to)===userId){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast('Renfort arrivé en '+to+'.');}
+ else{
+  const defenders=localGarrisons[to]||0,attackPower=amount*(.85+Math.random()*.3),defencePower=defenders*(.85+Math.random()*.3);
+  if(attackPower>defencePower){localOwners[to]=userId;localGarrisons[to]=Math.max(1,Math.floor(amount-defenders*.55));conqueredAt[to]=Date.now();toast(to+' conquise. Recrutement bloqué pendant 2 minutes.');}
+  else{localGarrisons[to]=Math.max(0,Math.floor(defenders-amount*.55));toast('Attaque repoussée à '+to+'.',true);}
+ }
+ currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
+ renderMap();renderResources();
+}
+function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendingMovements.filter(m=>m.arrivalAt<=now);pendingMovements=pendingMovements.filter(m=>m.arrivalAt>now);arrived.forEach(resolveMovement);updateProvincePanel();}
+function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);movementTicker=setInterval(movementTick,1000);}
 function startLocalSimulation(){
- if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);
+ if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
  productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}renderResources();},30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
 function moveArmyBetween(from,to,amount){
- if(!localDemo){toast('Les ordres militaires en ligne ne sont pas encore synchronisés entre joueurs.',true);return;}
+ if(!localDemo){toast('Les mouvements d’armées en ligne seront activés dans une prochaine version.',true);return;}
  if(!from||!to||from===to||!Number.isInteger(amount)||amount<1){toast('Ordre de mouvement invalide.',true);return;}
  if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
- if(!(ADJACENCY[from]||[]).includes(to)){toast(`${to} n'est pas voisine de ${from}.`,true);return;}
+ if(!(ADJACENCY[from]||[]).includes(to)){toast(to+' n’est pas une région voisine de '+from+'.',true);return;}
  if((localGarrisons[from]||0)<amount){toast('Garnison insuffisante.',true);return;}
- localGarrisons[from]-=amount;
- if(localOwners[to]===userId){localGarrisons[to]=(localGarrisons[to]||0)+amount;toast(`${amount} soldats déplacés vers ${to}.`);}
- else{
-  const defenders=localGarrisons[to]||0;const attackPower=amount*(.85+Math.random()*.3),defencePower=defenders*(.85+Math.random()*.3);
-  if(attackPower>defencePower){localOwners[to]=userId;localGarrisons[to]=Math.max(1,Math.floor(amount-defenders*.55));toast(`${to} conquise !`);}
-  else{localGarrisons[to]=Math.max(0,Math.floor(defenders-amount*.55));toast(`Attaque repoussée à ${to}.`,true);}
- }
- currentPlayer.soldiers=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);
- $('armyCount').textContent=currentPlayer.soldiers;renderMap();renderResources();
-}
-function moveArmy(){
- const from=$('moveFrom').value,to=$('moveTo').value,amount=Math.floor(Number($('moveAmount').value));
- moveArmyBetween(from,to,amount);
+ localGarrisons[from]-=amount;const seconds=movementDuration(amount);
+ pendingMovements.push({from,to,amount,arrivalAt:Date.now()+seconds*1000});
+ toast('Ordre envoyé : '+amount+' soldats en marche vers '+to+' · arrivée dans '+seconds+' s.');renderMap();movementTick();
 }
 function finishLocalGame(){
  if(!localDemo)return;const owned=Object.values(localOwners).filter(v=>v===userId).length;
  const enemy=Object.values(localOwners).filter(v=>v==='demo-ai').length;
- const score=owned*100+Math.floor(currentPlayer.cash/100)+currentPlayer.soldiers;
+ const totalTroops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((a,[,v])=>a+v,0);const score=owned*100+Math.floor(currentPlayer.cash/100)+totalTroops;
  const rival=enemy*100+Math.floor((demoPlayers[1]?.cash||0)/100)+(demoPlayers[1]?.soldiers||0);
  toast(score>=rival?`Victoire ! ${owned} provinces contrôlées.`:`Défaite. ${owned} provinces contrôlées.`,score<rival);
  currentSession.status='finished';
 }
-async function recruit(){if(!currentPlayer)return;const cost=150;if(Number(currentPlayer.cash)<cost){toast('Trésorerie insuffisante.',true);return;}if(localDemo){currentPlayer.cash-=cost;const own=Object.keys(localOwners).filter(n=>localOwners[n]===userId);if(!own.length){toast('Aucune province à recruter.',true);return;}localGarrisons[own[0]]=(localGarrisons[own[0]]||0)+25;currentPlayer.soldiers=(currentPlayer.soldiers||120)+25;$('armyCount').textContent=currentPlayer.soldiers;renderResources();renderMap();toast(`25 soldats recrutés à ${own[0]}.`);return;}toast('Le recrutement militaire multijoueur sera ajouté au prochain module.');}
+async function recruit(){
+ if(!currentPlayer)return;if(!localDemo){toast('Le recrutement multijoueur synchronisé sera ajouté au moteur de guerre en ligne.',true);return;}
+ const region=selectedProvince,cost=150;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région pour y recruter.',true);return;}
+ const cooldown=conqueredAt[region]?RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[region]):0;
+ if(cooldown>0){toast('Cette région vient d’être conquise. Attendez la fin du délai de 2 minutes.',true);return;}
+ if(Number(currentPlayer.cash)<cost){toast('Trésorerie insuffisante.',true);return;}
+ currentPlayer.cash-=cost;localGarrisons[region]=(localGarrisons[region]||0)+25;currentPlayer.soldiers=(currentPlayer.soldiers||0)+25;
+ renderResources();renderMap();toast('25 soldats recrutés en '+region+'.');
+}
 function setSide(v){side=v;document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('selected',b.dataset.side===v));$('placeOrderBtn').textContent=v==='buy'?'Confirmer l’achat':'Confirmer la vente';}
 function updateTotal(){const q=Math.max(0,Number($('tradeQuantity').value)||0),p=Math.max(0,Number($('tradePrice').value)||0);$('orderTotal').textContent=(q*p).toLocaleString('fr-FR',{maximumFractionDigits:2})+' $';}
 async function placeOrder(){const resource=$('tradeResource').value,qty=Number($('tradeQuantity').value),price=Number($('tradePrice').value);if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<=0){toast('Quantité et prix doivent être positifs.',true);return;}if(localDemo){const inv=Number(currentPlayer.resources?.[resource]||0);if(side==='sell'&&inv<qty){toast('Stock insuffisant.',true);return;}if(side==='buy'&&currentPlayer.cash<qty*price){toast('Trésorerie insuffisante.',true);return;}demoOrders.push({id:crypto.randomUUID(),user_id:userId,nickname:currentPlayer.nickname,resource,side,quantity:qty,remaining:qty,price,created_at:new Date().toISOString()});if(side==='sell')currentPlayer.resources[resource]-=qty;else currentPlayer.cash-=qty*price;matchDemoOrders(resource);localPrices[resource]=Math.max(.5,Math.round((localPrices[resource]*(side==='buy'?1.015:.985))*100)/100);renderResources();refreshMarket();toast('Ordre enregistré dans la simulation.');return;}
@@ -201,5 +225,5 @@ async function refreshMarket(){let orders=demoOrders;if(!localDemo&&db&&currentS
  $('marketRows').innerHTML=RESOURCES.map(r=>{const price=localDemo?localPrices[r]:DEMO_PRICES[r];return `<div class="market-row"><span class="commodity">${ICONS[r]} <b>${r}</b></span><strong>${price.toFixed(2)} $</strong><span class="change ${r==='Fer'||r==='Pétrole'?'up':'down'}">${r==='Fer'?'+8,5':r==='Pétrole'?'-3,1':'+1,2'}%</span><button class="btn btn-tiny" data-quick="${r}">Trader</button></div>`;}).join('');document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>{$('tradeResource').value=b.dataset.quick;$('tradePrice').value=(localDemo?localPrices:DEMO_PRICES)[b.dataset.quick];updateTotal();}));
  const filtered=orders.filter(o=>o.remaining??o.remaining_quantity>0);$('orderBook').innerHTML=filtered.length?filtered.map(o=>`<div class="book-row"><span>${o.side==='buy'?'ACHAT':'VENTE'} · ${o.resource}</span><b>${o.remaining??o.remaining_quantity} unités</b><strong>${Number(o.price??o.limit_price).toFixed(2)} $</strong></div>`).join(''):'<p class="muted">Aucun ordre en attente. Soyez le premier à proposer un prix.</p>';}
 function setupTabs(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='market')refreshMarket();}));}
-$('createBtn').addEventListener('click',createSession);$('joinBtn').addEventListener('click',joinSession);$('startBtn').addEventListener('click',startGame);$('recruitBtn').addEventListener('click',recruit);$('moveArmyBtn').addEventListener('click',moveArmy);$('placeOrderBtn').addEventListener('click',placeOrder);$('tradeQuantity').addEventListener('input',updateTotal);$('tradePrice').addEventListener('input',updateTotal);document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.side)));$('roomCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6));$('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentSession.code);toast('Code copié.');}catch{toast('Code : '+currentSession.code);}});$('leaveLobbyBtn').addEventListener('click',()=>{if(realtimeChannel&&db)db.removeChannel(realtimeChannel);currentSession=null;currentPlayer=null;if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);showView('home');});setupTabs();updateTotal();connected(configured?'Connexion…':'Mode configuration');
+$('createBtn').addEventListener('click',createSession);$('joinBtn').addEventListener('click',joinSession);$('startBtn').addEventListener('click',startGame);$('recruitBtn').addEventListener('click',recruit);$('placeOrderBtn').addEventListener('click',placeOrder);$('tradeQuantity').addEventListener('input',updateTotal);$('tradePrice').addEventListener('input',updateTotal);document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.side)));$('roomCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6));$('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentSession.code);toast('Code copié.');}catch{toast('Code : '+currentSession.code);}});$('leaveLobbyBtn').addEventListener('click',()=>{if(realtimeChannel&&db)db.removeChannel(realtimeChannel);currentSession=null;currentPlayer=null;if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);if(movementTicker)clearInterval(movementTicker);showView('home');});setupTabs();updateTotal();connected(configured?'Connexion…':'Mode configuration');
 if(db){ensureUser().then(()=>connected('Connecté')).catch(e=>{connected('Erreur connexion');toast(e.message,true);});}else{connected('Configuration requise');}
