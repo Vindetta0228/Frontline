@@ -320,3 +320,25 @@
 .europe-svg.detailed-map .region-troops{font-size:7px!important;stroke-width:1.7px!important}
 .europe-svg.detailed-map .region-fort{font-size:12px!important}
 .europe-svg.detailed-map .region-artillery{font-size:12px!important}
+
+
+/* Detailed map: declutter cells and make territorial control immediately visible. */
+.europe-svg.detailed-map .resource-marker{opacity:0!important;visibility:hidden!important;transition:opacity .12s ease}
+.europe-svg.detailed-map .region-shape:hover + .resource-marker,
+.europe-svg.detailed-map .region-shape.selected + .resource-marker{opacity:1!important;visibility:visible!important}
+.europe-svg.detailed-map .region-shape{stroke:#10212b!important;stroke-width:1.15px!important;stroke-linejoin:round!important}
+.europe-svg.detailed-map .region-shape.own{stroke:#fff1a8!important;stroke-width:2.7px!important;stroke-dasharray:4 1.5!important;filter:drop-shadow(0 0 1.5px #f4d27a)!important}
+.europe-svg.detailed-map .region-shape.enemy{stroke:#ffe2e2!important;stroke-width:2.1px!important;stroke-dasharray:2 2!important;filter:drop-shadow(0 0 1px #6b2020)!important}
+.europe-svg.detailed-map .region-shape.neutral{stroke:#263b47!important;stroke-width:1px!important}
+.europe-svg.detailed-map .region-shape.selected{stroke:#ffffff!important;stroke-width:3.8px!important;stroke-dasharray:none!important;filter:drop-shadow(0 0 4px #fff)!important}
+.europe-svg.detailed-map .ownership-mark circle{stroke:#101923;stroke-width:1.8px;filter:drop-shadow(0 1px 2px #071018)}
+.europe-svg.detailed-map .ownership-mark text{font:900 9px sans-serif;text-anchor:middle;paint-order:stroke;stroke:#101923;stroke-width:1.8px}
+.europe-svg.detailed-map .ownership-mark.own circle{fill:#f4c95d;stroke:#fff0b0}
+.europe-svg.detailed-map .ownership-mark.own text{fill:#fff6ce}
+.europe-svg.detailed-map .ownership-mark.enemy circle{fill:#f06b68;stroke:#ffe1dc}
+.europe-svg.detailed-map .ownership-mark.enemy text{fill:#fff}
+.europe-svg.detailed-map .region-fort,.europe-svg.detailed-map .region-artillery{filter:drop-shadow(0 1px 2px #071018)}
+@media(max-width:760px){
+ .europe-svg.detailed-map .ownership-mark circle{r:7}
+ .europe-svg.detailed-map .ownership-mark text{font-size:8px}
+}
