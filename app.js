@@ -137,7 +137,14 @@ if(RUSSIA_ORIGINAL_SHAPE){
  delete MAP_SHAPES.Russie;delete MAP_CENTERS.Russie;delete MAP_LABELS.Russie;delete MAP_LABEL_CENTERS.Russie;delete REGION_SCALE.Russie;delete COUNTRY_COLORS.Russie;delete PRODUCTION.Russie;delete ADJACENCY.Russie;
 }
 
-delete MAP_CENTERS.Bosnie;delete MAP_LABELS.Bosnie;delete MAP_LABEL_CENTERS.Bosnie;
+delete MAP_SHAPES.Bosnie;delete MAP_CENTERS.Bosnie;delete MAP_LABELS.Bosnie;delete MAP_LABEL_CENTERS.Bosnie;delete REGION_SCALE.Bosnie;delete COUNTRY_COLORS.Bosnie;delete PRODUCTION.Bosnie;delete ADJACENCY.Bosnie;
+provinces=provinces.filter(p=>p[0]!=='Bosnie');
+/* Keep Bulgaria as a standalone, top-layer region so it cannot be hidden by merged Balkan geometry. */
+MAP_LABELS['Bulgarie']='Bulgarie';
+MAP_LABEL_CENTERS['Bulgarie']=[670,580];
+const bulgariaIndex=provinces.findIndex(p=>p[0]==='Bulgarie');
+if(bulgariaIndex>=0){const bulgaria=provinces.splice(bulgariaIndex,1)[0];provinces.push(bulgaria);}
+
 
 
 
@@ -269,7 +276,7 @@ function renderMap(){
  const showResources=true;
  
  const paths=provinces.map(p=>{
-  const name=p[0],owner=ownerOf(name);
+  const name=p[0];if(name==='Bosnie')return '';const owner=ownerOf(name);
   const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;const labelCenter=MAP_LABEL_CENTERS[name]||center,lx=labelCenter[0],ly=labelCenter[1];
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
