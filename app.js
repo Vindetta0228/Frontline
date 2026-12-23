@@ -215,9 +215,9 @@ function renderMap(){
  const mapSvg=svg.querySelector('svg');
  mapSvg.addEventListener('wheel',e=>{e.preventDefault();mapZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
  mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
- mapSvg.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-province]');if(!p||ownerOf(p.dataset.province)!==userId)return;dragState={from:p.dataset.province,x:e.clientX,y:e.clientY,moved:false};mapSvg.setPointerCapture(e.pointerId);});
- mapSvg.addEventListener('pointermove',e=>{if(dragState&&Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>8)dragState.moved=true;});
- mapSvg.addEventListener('pointerup',e=>{if(!dragState)return;const from=dragState.from,moved=dragState.moved;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-province]');const to=target?.dataset.province;dragState=null;if(moved&&to&&from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(from,to,amount);}else if(!moved)selectProvince(from);});
+ mapSvg.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-province]');const from=p?.dataset.province;const mode=from&&ownerOf(from)===userId?'army':'pan';dragState={mode,from:mode==='army'?from:null,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};mapSvg.setPointerCapture(e.pointerId);});
+ mapSvg.addEventListener('pointermove',e=>{if(!dragState)return;const dx=e.clientX-dragState.lastX,dy=e.clientY-dragState.lastY;if(Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>6)dragState.moved=true;if(dragState.mode==='pan'&&dragState.moved){const rect=mapSvg.getBoundingClientRect();mapPan.x-=dx*(1000/mapZoom)/rect.width;mapPan.y-=dy*(700/mapZoom)/rect.height;mapSvg.setAttribute('viewBox',mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom));}dragState.lastX=e.clientX;dragState.lastY=e.clientY;});
+ mapSvg.addEventListener('pointerup',e=>{if(!dragState)return;const state=dragState;const moved=state.moved;if(moved){suppressMapClick=true;window.setTimeout(()=>{suppressMapClick=false;},250);}const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-province]');const to=target?.dataset.province;dragState=null;if(state.mode==='army'&&moved&&to&&state.from!==to){const amount=Math.max(1,Math.floor(Number($('mapMoveAmount')?.value)||25));moveArmyBetween(state.from,to,amount);}else if(state.mode==='army'&&!moved)selectProvince(state.from);});
  mapSvg.addEventListener('pointercancel',()=>{dragState=null;});
  updateProvincePanel();
 }
@@ -234,6 +234,7 @@ function updateProvincePanel(){
  const cooldown=conqueredAt[name]?Math.max(0,RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[name])):0;
  $('recruitStatus').textContent=owner!==userId?'Région non contrôlée':cooldown>0?'Disponible dans '+Math.floor(cooldown/60000)+':'+String(Math.ceil(cooldown%60000/1000)).padStart(2,'0'):'Disponible';
  $('recruitBtn').disabled=(!localDemo&&!multiplayerState)||owner!==userId||cooldown>0;
+ ['buildFort','buildRoad','buildRail'].forEach(id=>{const b=$(id);if(b)b.disabled=owner!==userId||(!localDemo&&!multiplayerState);});
  $('recruitBtn').textContent=cooldown>0?'Recrutement temporairement bloqué':'Recruter 25 soldats · 150 $';
 }
 function movementDuration(amount,from){const base=20+Math.ceil(amount/50)*10;const level=localInfrastructure[from]||0;return Math.max(8,Math.ceil(base*(level===2?.35:level===1?.65:1)));}
