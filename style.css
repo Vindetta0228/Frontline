@@ -162,9 +162,9 @@
 
 /* Ressources flottantes : icône + production, sans nom de matière sur la carte */
 .resource-marker{pointer-events:none;opacity:.94;filter:drop-shadow(0 1px 3px #0009)}
-.resource-marker image{width:22px;height:22px}
+.resource-marker image{width:36px;height:36px}
 .region-resource-bg{fill:#101923;fill-opacity:.78;stroke:#e6edf0;stroke-opacity:.55;stroke-width:.8}
-.region-resource{font-size:13px!important;font-weight:900!important;fill:#fff4d5;stroke:#101923;stroke-width:2px!important}
+.region-resource{font-size:18px!important;font-weight:900!important;fill:#fff4d5;stroke:#101923;stroke-width:2.4px!important}
 .region-resource-name{display:none!important}
 
 /* Déplacements et combats semi-transparents pour laisser lire les régions */
