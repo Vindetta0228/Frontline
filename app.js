@@ -207,19 +207,28 @@ let dragState=null,suppressMapClick=false;
 let movementTicker=null;
 const RECRUIT_COOLDOWN_MS=120000;
 function renderMap(){
- const svg=$('provinceMap');
+ const host=$('provinceMap');
+ const labelFont=Math.max(9,Math.min(12,9+(mapZoom-1)*1.2));
+ const showResources=mapZoom>=1.18;
+ const showTroops=mapZoom>=1.55;
  const paths=provinces.map(p=>{
   const name=p[0],owner=ownerOf(name);
   const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;
   const transform='translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')';
-  return '<path class="region-shape'+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill="'+(owner?factionColor(owner):'#75899a')+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
-   '<g class="region-label"><text x="'+x+'" y="'+(y-5)+'" class="region-name">'+escapeHtml(label)+'</text><rect class="region-resource-bg" x="'+(x-31)+'" y="'+(y+1)+'" width="62" height="19" rx="5"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-28)+'" y="'+(y+2)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"/><text x="'+(x-8)+'" y="'+(y+14)+'" class="region-resource">+'+production[1]+' · ⚔'+troops+'</text></g>';
+  const color=owner?factionColor(owner):'#657785';
+  const relation=owner?(owner===userId?'own':'enemy'):'neutral';
+  const labelTransform=transform+' translate('+x+' '+y+') scale('+(1/mapZoom)+') translate('+(-x)+' '+(-y)+')';
+  const labelMarkup=showResources
+   ? '<rect class="region-resource-bg" x="'+(x-28)+'" y="'+(y+2)+'" width="56" height="17" rx="4"/><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="'+(x-25)+'" y="'+(y+3)+'" width="14" height="14" preserveAspectRatio="xMidYMid meet"/><text x="'+(x-8)+'" y="'+(y+14)+'" class="region-resource">+'+production[1]+(showTroops?' · ⚔'+troops:'')+'</text>'
+   : '';
+  return '<path class="region-shape '+relation+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" style="fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
+   '<g class="region-label" transform="'+labelTransform+'"><text x="'+x+'" y="'+(y-5)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'</g>';
  }).join('');
  const movementMarks=pendingMovements.map(m=>{const a=MAP_CENTERS[m.from],b=MAP_CENTERS[m.to];if(!a||!b)return '';const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;return '<g class="army-movement" pointer-events="none"><path class="movement-route" d="M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1]+'"/><circle class="movement-marker" cx="'+x+'" cy="'+y+'" r="17"/><text class="movement-icon" x="'+x+'" y="'+(y+5)+'">⚔</text><text class="movement-count" x="'+x+'" y="'+(y+29)+'">'+m.amount+'</text></g>';}).join('');
- svg.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+movementMarks+'</g></svg>';
- const mapSvg=svg.querySelector('svg');
- mapSvg.addEventListener('wheel',e=>{e.preventDefault();mapZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
+ host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="europeClip"><rect x="0" y="0" width="1000" height="700"/></clipPath></defs><g clip-path="url(#europeClip)">'+paths+movementMarks+'</g></svg>';
+ const mapSvg=host.querySelector('svg');
+ mapSvg.addEventListener('wheel',e=>{e.preventDefault();const oldZoom=mapZoom;const nextZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(nextZoom===oldZoom)return;mapZoom=nextZoom;if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
  mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
  mapSvg.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-province]');const from=p?.dataset.province;const mode=from&&ownerOf(from)===userId?'army':'pan';dragState={mode,from:mode==='army'?from:null,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};mapSvg.setPointerCapture(e.pointerId);});
  mapSvg.addEventListener('pointermove',e=>{if(!dragState)return;const dx=e.clientX-dragState.lastX,dy=e.clientY-dragState.lastY;if(Math.hypot(e.clientX-dragState.x,e.clientY-dragState.y)>6)dragState.moved=true;if(dragState.mode==='pan'&&dragState.moved){const rect=mapSvg.getBoundingClientRect();mapPan.x-=dx*(1000/mapZoom)/rect.width;mapPan.y-=dy*(700/mapZoom)/rect.height;mapSvg.setAttribute('viewBox',mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom));}dragState.lastX=e.clientX;dragState.lastY=e.clientY;});
