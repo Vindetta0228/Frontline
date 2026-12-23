@@ -408,7 +408,7 @@ function renderMap(){
  const troopFont=Math.max(8,Math.min(11,9+(mapZoom-1)*.7));
  const showResources=true;
  
- const renderOrder=[...provinces];for(const regionName of ['Albanie','Bulgarie'])if(!renderOrder.some(p=>p[0]===regionName))renderOrder.push([regionName,null]);renderOrder.sort((a,b)=>((['Albanie','Bulgarie'].includes(a[0])?1:0)-(['Albanie','Bulgarie'].includes(b[0])?1:0)));
+ const renderOrder=[...provinces];if(activeMapMode==='classic'){for(const regionName of ['Albanie','Bulgarie'])if(!renderOrder.some(p=>p[0]===regionName))renderOrder.push([regionName,null]);renderOrder.sort((a,b)=>((['Albanie','Bulgarie'].includes(a[0])?1:0)-(['Albanie','Bulgarie'].includes(b[0])?1:0)));}
  const paths=renderOrder.map(p=>{
   const name=p[0];if(name==='Bosnie')return '';const owner=ownerOf(name);
   const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
