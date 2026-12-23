@@ -178,3 +178,8 @@
 .map-battle-marker .battle-force{font-size:10px;fill:#ffe2a0;stroke:#251d14;stroke-width:2px}
 .region-shape.neutral{fill-opacity:1}
 .region-shape.own,.region-shape.enemy{fill-opacity:1}
+
+.cancel-assault{margin-top:6px;padding:4px 9px;border:1px solid #e08b7d;border-radius:5px;background:#572d30;color:#ffe4df;font-size:10px;font-weight:800;cursor:pointer}
+.cancel-assault:hover{background:#783b3e}
+.battle-card .cancel-assault{display:inline-block}
+.europe-svg{overflow:visible}
