@@ -321,8 +321,11 @@ function renderMap(){
   const fortLevel=Number(localFortifications[name]||0);
   const fortMarkup=fortLevel>0?'<g class="region-fort" pointer-events="none"><text x="'+(lx-10)+'" y="'+(ly-7)+'">♜</text>'+(fortLevel>1?'<text class="fort-level" x="'+(lx+3)+'" y="'+(ly-7)+'">II</text>':'')+'</g>':'';
   const artilleryMarkup=(localArtillery[name]||0)>0?'<text class="region-artillery" x="'+(lx+23)+'" y="'+(ly-7)+'">⌖</text>':'';
-  const tooltip=production[0]+' +'+(Number(production[1]||0)*3)+'/min · '+Number(troops).toLocaleString('fr-FR')+' soldats · +4 $/min';
-  return '<path class="region-shape '+relation+(priorityRegion?' priority-region':'')+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+fortMarkup+artilleryMarkup;
+  const yieldPerMinute=Number(production[1]||0)*3;
+  const resourceKey=RESOURCE_IMAGES[production[0]]||'nourriture';
+  const statsMarkup='<g class="resource-marker" pointer-events="none"><image href="./assets/resources/'+resourceKey+'.svg" x="'+(lx-19)+'" y="'+(ly-13)+'" width="18" height="18"/><text class="region-resource positive" x="'+(lx+2)+'" y="'+(ly+1)+'">+'+yieldPerMinute+'</text><text class="region-troops" x="'+lx+'" y="'+(ly+17)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text></g>';
+  const tooltip=name+' · '+production[0]+' +'+yieldPerMinute+'/min · '+Number(troops).toLocaleString('fr-FR')+' soldats · +4 $/min';
+  return '<path class="region-shape '+relation+(priorityRegion?' priority-region':'')+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+statsMarkup+fortMarkup+artilleryMarkup;
  }).join('');
   const bulgariaOwner=ownerOf('Bulgarie'),bulgariaColor=bulgariaOwner?factionColor(bulgariaOwner):(COUNTRY_COLORS.Bulgarie||'#657785');
   
