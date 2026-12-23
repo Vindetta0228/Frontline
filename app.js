@@ -85,7 +85,7 @@ const MAP_LABELS = {"Irlande":"Irlande","Royaume-Uni":"R.-Uni","Norvège":"Norv�
 const RESOURCE_OFFSETS={'Bosnie':[-30,18],'Serbie':[20,-12],'Monténégro':[24,14],'Albanie':[-24,14],'Macédoine':[22,8],'Slovénie':[-18,-14],'Croatie':[-24,2],'Suisse':[-24,8],'Benelux':[22,18],'Pays baltes':[20,18],'Russie':[28,8]};
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
 const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],["#c66b62","#4f83b5","#7d9d4c","#9a72b0","#d08a42","#3d9b91","#bd6389","#6e83c1","#b28a5c","#5c9b6d","#cf6d78","#568ca1","#a4a944","#7b6bca","#d17a53","#4d9a70","#9c5e9e","#7c9aab","#d0a04b","#5481a1","#9e774e","#679b8b","#bb6c5a","#7583a9","#a0a85a","#8c6b8f","#d07f8b","#4d8fba","#b18b43","#5e9c9b","#9c6c51","#7a9a60","#ad6c9b","#6581a6","#c18a68","#648f73"][i]]));
-const SEA_CROSSINGS=new Set(['Irlande|Royaume-Uni','Royaume-Uni|France','Italie|Grèce','Norvège|Royaume-Uni','Suède|Pays baltes','Finlande|Pays baltes']);
+const SEA_CROSSINGS=new Set(['Îles britanniques|France','Italie|Grèce','Norvège|Îles britanniques','Suède|Pays baltes','Finlande|Pays baltes']);
 function isSeaCrossing(a,b){return SEA_CROSSINGS.has([a,b].sort().join('|'));}
 function seaNeighborsFor(name){return [...SEA_CROSSINGS].filter(pair=>pair.split('|').includes(name)).map(pair=>pair.split('|').find(n=>n!==name));}
 const REGION_SCALE = {'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
@@ -104,20 +104,22 @@ function mergeMapGroup(label,members,resource,center,color){
 }
 mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
 mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
+mergeMapGroup('Îles britanniques',['Irlande','Royaume-Uni'],'Charbon',[268,425],'#6387a7');
+mergeMapGroup('Îles britanniques',['Irlande','Royaume-Uni'],'Charbon',[268,425],'#6387a7');
 const UKRAINE_ORIGINAL_SHAPE=MAP_SHAPES.Ukraine;
 if(UKRAINE_ORIGINAL_SHAPE){
  const idx=provinces.findIndex(p=>p[0]==='Ukraine');
- if(idx>=0)provinces.splice(idx,1,['Ukraine du Nord','neutral',''],['Ukraine du Sud','neutral','']);
- MAP_SHAPES['Ukraine du Nord']=UKRAINE_ORIGINAL_SHAPE;MAP_SHAPES['Ukraine du Sud']=UKRAINE_ORIGINAL_SHAPE;
- MAP_CENTERS['Ukraine du Nord']=[748,455];MAP_CENTERS['Ukraine du Sud']=[760,525];
- MAP_LABELS['Ukraine du Nord']='Ukraine du Nord';MAP_LABELS['Ukraine du Sud']='Ukraine du Sud';
- MAP_LABEL_CENTERS['Ukraine du Nord']=[748,455];MAP_LABEL_CENTERS['Ukraine du Sud']=[760,525];
- REGION_SCALE['Ukraine du Nord']=1;REGION_SCALE['Ukraine du Sud']=1;
- COUNTRY_COLORS['Ukraine du Nord']='#a0a85a';COUNTRY_COLORS['Ukraine du Sud']='#89964f';
- PRODUCTION['Ukraine du Nord']=['Charbon',2];PRODUCTION['Ukraine du Sud']=['Nourriture',2];
- ADJACENCY['Ukraine du Nord']=['Pologne','Biélorussie','Russie du Sud','Ukraine du Sud'];
- ADJACENCY['Ukraine du Sud']=['Roumanie','Moldavie','Russie du Sud','Ukraine du Nord'];
- for(const n of Object.keys(ADJACENCY)){if(n!=='Ukraine du Nord'&&n!=='Ukraine du Sud')ADJACENCY[n]=ADJACENCY[n].map(x=>x==='Ukraine'?(n==='Pologne'||n==='Biélorussie'?'Ukraine du Nord':'Ukraine du Sud'):x);}
+ if(idx>=0)provinces.splice(idx,1,["Ukraine de l'Ouest",'neutral',''],["Ukraine de l'Est",'neutral','']);
+ MAP_SHAPES["Ukraine de l'Ouest"]=UKRAINE_ORIGINAL_SHAPE;MAP_SHAPES["Ukraine de l'Est"]=UKRAINE_ORIGINAL_SHAPE;
+ MAP_CENTERS["Ukraine de l'Ouest"]=[700,485];MAP_CENTERS["Ukraine de l'Est"]=[790,485];
+ MAP_LABELS["Ukraine de l'Ouest"]='Ukraine Ouest';MAP_LABELS["Ukraine de l'Est"]='Ukraine Est';
+ MAP_LABEL_CENTERS["Ukraine de l'Ouest"]=[700,485];MAP_LABEL_CENTERS["Ukraine de l'Est"]=[790,485];
+ REGION_SCALE["Ukraine de l'Ouest"]=1;REGION_SCALE["Ukraine de l'Est"]=1;
+ COUNTRY_COLORS["Ukraine de l'Ouest"]='#a0a85a';COUNTRY_COLORS["Ukraine de l'Est"]='#89964f';
+ PRODUCTION["Ukraine de l'Ouest"]=['Charbon',2];PRODUCTION["Ukraine de l'Est"]=['Nourriture',2];
+ ADJACENCY["Ukraine de l'Ouest"]=['Pologne','Biélorussie','Roumanie','Moldavie',"Ukraine de l'Est"];
+ ADJACENCY["Ukraine de l'Est"]=['Russie du Sud',"Ukraine de l'Ouest"];
+ for(const n of Object.keys(ADJACENCY)){if(n!=="Ukraine de l'Ouest"&&n!=="Ukraine de l'Est")ADJACENCY[n]=ADJACENCY[n].map(x=>x==='Ukraine'?(n==='Pologne'||n==='Biélorussie'?"Ukraine de l'Ouest":"Ukraine de l'Est"):x);}
  delete MAP_SHAPES.Ukraine;delete MAP_CENTERS.Ukraine;delete MAP_LABELS.Ukraine;delete MAP_LABEL_CENTERS.Ukraine;delete REGION_SCALE.Ukraine;delete COUNTRY_COLORS.Ukraine;delete PRODUCTION.Ukraine;delete ADJACENCY.Ukraine;
 }
 const RUSSIA_ORIGINAL_SHAPE=MAP_SHAPES.Russie;
@@ -282,7 +284,7 @@ function renderMap(){
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
-  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==='Ukraine du Nord'?'clip-ukraine-north':name==='Ukraine du Sud'?'clip-ukraine-south':null;
+  const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':null;
   const labelTransform='translate('+lx+' '+ly+') scale('+(1/mapZoom)+') translate('+(-lx)+' '+(-ly)+')';
   const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
   const yieldValue=Number(production[1]||0),yieldClass=yieldValue<0?'negative':'positive';
@@ -292,9 +294,10 @@ function renderMap(){
   return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats · +1 $/min</title></path>'+
    '<g class="region-label" transform="'+labelTransform+'"><text x="'+lx+'" y="'+(ly-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" x="'+lx+'" y="'+(ly+28)+'">⚔ '+Number(troops).toLocaleString('fr-FR')+'</text><text class="region-income" x="'+lx+'" y="'+(ly+40)+'">+$1/min</text></g>';
  }).join('');
- const battleMarks=(pendingBattles||[]).map(b=>{const c=MAP_CENTERS[b.to];if(!c)return '';const left=Math.max(0,Number(b.resolve_at||0)-Math.floor(Date.now()/1000));const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');return '<g class="map-battle-marker" pointer-events="none"><circle cx="'+c[0]+'" cy="'+(c[1]-42)+'" r="19"/><text x="'+c[0]+'" y="'+(c[1]-38)+'">'+label+'</text><text class="battle-force" x="'+c[0]+'" y="'+(c[1]-17)+'">⚔ '+Number(b.troops||0)+'</text></g>';}).join('');
+   const availableAttackMarks=(selectedProvince&&ownerOf(selectedProvince)===userId?(ADJACENCY[selectedProvince]||[]).filter(n=>MAP_CENTERS[n]&&PRODUCTION[n]).map(n=>{const a=MAP_CENTERS[selectedProvince],b=MAP_CENTERS[n],sea=isSeaCrossing(selectedProvince,n),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;return '<g class="available-attack-route" pointer-events="none"><path class="available-attack-line '+(sea?'sea':'land')+'" d="M '+a[0]+' '+a[1]+' '+(sea?'Q '+(cx+18)+' '+(cy-18)+' ':'L ')+b[0]+' '+b[1]+'"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="7"/></g>';}).join(''):'');
+const battleMarks=(pendingBattles||[]).map(b=>{const c=MAP_CENTERS[b.to];if(!c)return '';const left=Math.max(0,Number(b.resolve_at||0)-Math.floor(Date.now()/1000));const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');return '<g class="map-battle-marker" pointer-events="none"><circle cx="'+c[0]+'" cy="'+(c[1]-42)+'" r="19"/><text x="'+c[0]+'" y="'+(c[1]-38)+'">'+label+'</text><text class="battle-force" x="'+c[0]+'" y="'+(c[1]-17)+'">⚔ '+Number(b.troops||0)+'</text></g>';}).join('');
   const movementMarks=pendingMovements.map(m=>{const a=MAP_CENTERS[m.from],b=MAP_CENTERS[m.to];if(!a||!b)return '';const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.max(1,Math.hypot(dx,dy)),off=m.seaSeconds?Math.min(58,len*.2):0,cx=(a[0]+b[0])/2-dy/len*off,cy=(a[1]+b[1])/2+dx/len*off,x=m.seaSeconds?cx:(a[0]+b[0])/2,y=m.seaSeconds?cy:(a[1]+b[1])/2,path=m.seaSeconds?'M '+a[0]+' '+a[1]+' Q '+cx+' '+cy+' '+b[0]+' '+b[1]:'M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1];return '<g class="army-movement" opacity=".62" pointer-events="none"><path class="movement-route" d="'+path+'"/><circle class="movement-marker" cx="'+x+'" cy="'+y+'" r="17"/><text class="movement-icon" x="'+x+'" y="'+(y+5)+'">⚔</text><text class="movement-count" x="'+x+'" y="'+(y+29)+'">'+m.amount+'</text></g>';}).join('');
- host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="clip-russia-north"><rect x="700" y="0" width="300" height="300"/></clipPath><clipPath id="clip-russia-south"><rect x="700" y="300" width="300" height="400"/></clipPath><clipPath id="clip-ukraine-north"><rect x="650" y="390" width="190" height="100"/></clipPath><clipPath id="clip-ukraine-south"><rect x="650" y="490" width="190" height="130"/></clipPath></defs>'+paths+movementMarks+battleMarks+'</svg>';
+ host.innerHTML='<svg class="europe-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="'+mapPan.x+' '+mapPan.y+' '+(1000/mapZoom)+' '+(700/mapZoom)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des régions d’Europe"><defs><clipPath id="clip-russia-north"><rect x="700" y="0" width="300" height="300"/></clipPath><clipPath id="clip-russia-south"><rect x="700" y="300" width="300" height="400"/></clipPath><clipPath id="clip-ukraine-west"><rect x="650" y="390" width="100" height="230"/></clipPath><clipPath id="clip-ukraine-east"><rect x="750" y="390" width="150" height="230"/></clipPath></defs>'+paths+availableAttackMarks+movementMarks+battleMarks+'</svg>';
  const mapSvg=host.querySelector('svg');
  mapSvg.addEventListener('wheel',e=>{e.preventDefault();const oldZoom=mapZoom;const nextZoom=Math.max(1,Math.min(4,mapZoom*(e.deltaY<0?1.18:.85)));if(nextZoom===oldZoom)return;mapZoom=nextZoom;if(mapZoom===1)mapPan={x:0,y:0};renderMap();},{passive:false});
  mapSvg.addEventListener('click',e=>{if(suppressMapClick){suppressMapClick=false;e.preventDefault();return;}const p=e.target.closest('[data-province]');if(p&&!dragState)selectProvince(p.dataset.province);});
