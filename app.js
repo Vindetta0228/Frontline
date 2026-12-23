@@ -210,7 +210,17 @@ function movementTick(){if(!localDemo)return;const now=Date.now(),arrived=pendin
 function startMovementTicker(){if(movementTicker)clearInterval(movementTicker);movementTicker=setInterval(movementTick,1000);}
 function startLocalSimulation(){
  if(productionTimer)clearInterval(productionTimer);if(localGameTick)clearInterval(localGameTick);startMovementTicker();
- productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}renderResources();},30000);
+ productionTimer=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;
+  for(const [province,owner] of Object.entries(localOwners)){if(owner===userId){const [resource,rate]=PRODUCTION[province]||['Nourriture',0];currentPlayer.resources[resource]=(currentPlayer.resources[resource]||0)+rate/2;}}
+  const troops=Object.entries(localGarrisons).filter(([n])=>localOwners[n]===userId).reduce((sum,[,n])=>sum+n,0);
+  const foodDue=troops*0.05,food=currentPlayer.resources.Nourriture||0;
+  if(food>=foodDue){currentPlayer.resources.Nourriture=food-foodDue;}
+  else{currentPlayer.resources.Nourriture=0;let shortage=foodDue-food;const losses=Math.min(troops,Math.max(1,Math.ceil(shortage*20)));let left=losses;
+   for(const [province,owner] of Object.entries(localOwners)){if(owner===userId&&left>0){const loss=Math.min(localGarrisons[province]||0,left);localGarrisons[province]-=loss;left-=loss;}}
+   currentPlayer.soldiers=Math.max(0,troops-losses);toast('Pénurie de nourriture : '+losses+' soldats perdus.',true);renderMap();
+  }
+  renderResources();updateProvincePanel();
+ },30000);
  localGameTick=setInterval(()=>{if(!localDemo||currentSession?.status!=='active')return;for(const r of RESOURCES){const pressure=demoOrders.filter(o=>o.resource===r&&o.remaining>0).length;const drift=(Math.random()-.48)*.06+Math.min(.04,pressure*.005);localPrices[r]=Math.max(.5,Math.round(localPrices[r]*(1+drift)*100)/100);}refreshMarket();},10000);
 }
 function moveArmyBetween(from,to,amount){
@@ -219,7 +229,8 @@ function moveArmyBetween(from,to,amount){
  if(localOwners[from]!==userId){toast('Vous ne contrôlez pas cette région.',true);return;}
  if(!(ADJACENCY[from]||[]).includes(to)){toast(to+' n’est pas une région voisine de '+from+'.',true);return;}
  if((localGarrisons[from]||0)<amount){toast('Garnison insuffisante.',true);return;}
- localGarrisons[from]-=amount;const seconds=movementDuration(amount,from);
+ const fuelCost=Math.ceil(amount/50);if((currentPlayer.resources.Pétrole||0)<fuelCost){toast('Pétrole insuffisant : '+fuelCost+' unité(s) nécessaires.',true);return;}
+ currentPlayer.resources.Pétrole-=fuelCost;localGarrisons[from]-=amount;const seconds=movementDuration(amount,from);
  pendingMovements.push({from,to,amount,arrivalAt:Date.now()+seconds*1000});
  toast('Ordre envoyé : '+amount+' soldats en marche vers '+to+' · arrivée dans '+seconds+' s.');renderMap();movementTick();
 }
@@ -233,14 +244,15 @@ function finishLocalGame(){
 }
 async function recruit(amount=25){
  if(!currentPlayer)return;if(!localDemo){toast('Le recrutement multijoueur synchronisé sera ajouté au moteur de guerre en ligne.',true);return;}
- amount=Number(amount);const costs={25:150,50:280,100:520};const cost=costs[amount]||150;const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région pour y recruter.',true);return;}
+ amount=Number(amount);const costs={25:150,50:280,100:520};const cost=costs[amount]||150;const foodCost=amount;const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région pour y recruter.',true);return;}
  const cooldown=conqueredAt[region]?RECRUIT_COOLDOWN_MS-(Date.now()-conqueredAt[region]):0;
  if(cooldown>0){toast('Cette région vient d’être conquise. Attendez la fin du délai de 2 minutes.',true);return;}
  if(Number(currentPlayer.cash)<cost){toast('Trésorerie insuffisante.',true);return;}
- currentPlayer.cash-=cost;localGarrisons[region]=(localGarrisons[region]||0)+amount;currentPlayer.soldiers=(currentPlayer.soldiers||0)+amount;
+ if((currentPlayer.resources.Nourriture||0)<foodCost){toast('Nourriture insuffisante : '+foodCost+' nécessaires.',true);return;}
+ currentPlayer.cash-=cost;currentPlayer.resources.Nourriture-=foodCost;localGarrisons[region]=(localGarrisons[region]||0)+amount;currentPlayer.soldiers=(currentPlayer.soldiers||0)+amount;
  renderResources();renderMap();toast(amount+' soldats recrutés en '+region+'.');
 }
-function buildStructure(type){if(!localDemo){toast('Construction disponible en démonstration locale uniquement.',true);return;}const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région.',true);return;}const costs={fort:500,road:300,rail:800},cost=costs[type];if((currentPlayer.cash||0)<cost){toast('Trésorerie insuffisante : '+cost+' $.',true);return;}if(type==='fort'){if((localFortifications[region]||0)>=2){toast('Fortification au niveau maximum.',true);return;}localFortifications[region]=(localFortifications[region]||0)+1;}else{const level=type==='road'?1:2;if((localInfrastructure[region]||0)>=level){toast('Infrastructure déjà construite.',true);return;}localInfrastructure[region]=level;}currentPlayer.cash-=cost;renderResources();updateProvincePanel();toast(type==='fort'?'Fort construit : défense +35 %.':type==='road'?'Route construite : déplacement accéléré de 35 %.':'Chemin de fer construit : déplacement accéléré de 65 %.');}
+function buildStructure(type){if(!localDemo){toast('Construction disponible en démonstration locale uniquement.',true);return;}const region=selectedProvince;if(localOwners[region]!==userId){toast('Vous devez contrôler cette région.',true);return;}const costs={fort:500,road:300,rail:800},cost=costs[type],material=type==='fort'?'Bois':'Fer',materialCost=type==='fort'?100:type==='road'?50:120;if((currentPlayer.cash||0)<cost){toast('Trésorerie insuffisante : '+cost+' $.',true);return;}if((currentPlayer.resources[material]||0)<materialCost){toast(material+' insuffisant : '+materialCost+' nécessaires.',true);return;}if(type==='fort'){if((localFortifications[region]||0)>=2){toast('Fortification au niveau maximum.',true);return;}localFortifications[region]=(localFortifications[region]||0)+1;}else{const level=type==='road'?1:2;if((localInfrastructure[region]||0)>=level){toast('Infrastructure déjà construite.',true);return;}localInfrastructure[region]=level;}currentPlayer.cash-=cost;currentPlayer.resources[material]-=materialCost;renderResources();updateProvincePanel();toast(type==='fort'?'Fort construit : défense +35 %.':type==='road'?'Route construite : déplacement accéléré de 35 %.':'Chemin de fer construit : déplacement accéléré de 65 %.');}
 function setSide(v){side=v;document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('selected',b.dataset.side===v));$('placeOrderBtn').textContent=v==='buy'?'Confirmer l’achat':'Confirmer la vente';}
 function updateTotal(){const q=Math.max(0,Number($('tradeQuantity').value)||0),p=Math.max(0,Number($('tradePrice').value)||0);$('orderTotal').textContent=(q*p).toLocaleString('fr-FR',{maximumFractionDigits:2})+' $';}
 async function placeOrder(){const resource=$('tradeResource').value,qty=Number($('tradeQuantity').value),price=Number($('tradePrice').value);if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<=0){toast('Quantité et prix doivent être positifs.',true);return;}if(localDemo){const inv=Number(currentPlayer.resources?.[resource]||0);if(side==='sell'&&inv<qty){toast('Stock insuffisant.',true);return;}if(side==='buy'&&currentPlayer.cash<qty*price){toast('Trésorerie insuffisante.',true);return;}demoOrders.push({id:crypto.randomUUID(),user_id:userId,nickname:currentPlayer.nickname,resource,side,quantity:qty,remaining:qty,price,created_at:new Date().toISOString()});if(side==='sell')currentPlayer.resources[resource]-=qty;else currentPlayer.cash-=qty*price;matchDemoOrders(resource);localPrices[resource]=Math.max(.5,Math.round((localPrices[resource]*(side==='buy'?1.015:.985))*100)/100);renderResources();refreshMarket();toast('Ordre enregistré dans la simulation.');return;}
