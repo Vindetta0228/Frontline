@@ -86,8 +86,20 @@ const MAP_LABELS = {"Irlande":"Irlande","Royaume-Uni":"R.-Uni","Norvège":"Norv�
 const RESOURCE_OFFSETS={'Serbie':[20,-12],'Monténégro':[24,14],'Albanie':[-24,14],'Macédoine':[22,8],'Croatie':[-24,2],'Suisse':[-24,8],'Benelux':[22,18],'Pays baltes':[20,18],'Russie':[28,8]};
 const RESOURCE_MARKS = {'Nourriture':'🌾','Bois':'🌲','Fer':'⚒','Charbon':'◼','Pétrole':'🛢️'};
 const COUNTRY_COLORS = Object.fromEntries(provinces.map((p,i)=>[p[0],["#c66b62","#4f83b5","#7d9d4c","#9a72b0","#d08a42","#3d9b91","#bd6389","#6e83c1","#b28a5c","#5c9b6d","#cf6d78","#568ca1","#a4a944","#7b6bca","#d17a53","#4d9a70","#9c5e9e","#7c9aab","#d0a04b","#5481a1","#9e774e","#679b8b","#bb6c5a","#7583a9","#a0a85a","#8c6b8f","#d07f8b","#4d8fba","#b18b43","#5e9c9b","#9c6c51","#7a9a60","#ad6c9b","#6581a6","#c18a68","#648f73"][i]]));
-const SEA_CROSSINGS=new Set([['Irlande','Ecosse'],['Irlande','Angleterre'],['Angleterre','France'],['Norvège','Ecosse'],['Italie','Grèce'],['Suède','Pays baltes'],['Finlande','Pays baltes'],['Norvège','Danemark'],['Suède','Allemagne'],['Suède','Pologne'],['Danemark','Angleterre'],['Pays-Bas','Angleterre'],['France','Irlande'],['Grèce','Roumanie'],['Roumanie','Turquie'],['Italie','Albanie'],['Ukraine de l\'Ouest','Turquie'],['Norvège','Angleterre']].map(pair=>pair.slice().sort((a,b)=>a.localeCompare(b,'fr')).join('|')));
-function isSeaCrossing(a,b){return SEA_CROSSINGS.has([a,b].sort().join('|'));}
+const SEA_CROSSINGS=new Set([
+ ['Irlande','Ecosse'],['Irlande','Angleterre'],['Irlande','France'],['Irlande','Portugal'],
+ ['Angleterre','France'],['Angleterre','Danemark'],['Angleterre','Pays-Bas'],['Angleterre','Norvège'],
+ ['Ecosse','Norvège'],['Norvège','Danemark'],['Norvège','France'],
+ ['Italie','Grèce'],['Italie','Albanie'],['Italie','Monténégro'],
+ ['Suède','Pays baltes'],['Finlande','Pays baltes'],['Finlande','Danemark'],
+ ['Norvège','Danemark'],['Suède','Allemagne'],['Suède','Pologne'],
+ ['France','Portugal'],['Benelux','Portugal'],['France','Irlande'],
+ ['Grèce','Roumanie'],['Roumanie','Turquie'],['Ukraine de l\'Ouest','Turquie'],
+ ['Portugal','Angleterre'],['Portugal','Irlande'],['Portugal','France'],['Portugal','Benelux']
+].map(pair=>pair.slice().sort((a,b)=>a.localeCompare(b,'fr')).join('|')));
+function seaPairKey(a,b){return [a,b].sort((x,y)=>x.localeCompare(y,'fr')).join('|');}
+
+function isSeaCrossing(a,b){return SEA_CROSSINGS.has(seaPairKey(a,b));}
 function seaNeighborsFor(name){return [...SEA_CROSSINGS].filter(pair=>pair.split('|').includes(name)).map(pair=>pair.split('|').find(n=>n!==name));}
 const REGION_SCALE = {'Irlande':1.28,'Royaume-Uni':1.12,'Norvège':.96,'Suède':.92,'Finlande':.96,'Portugal':1.35,'Espagne':1.08,'France':1.02,'Belgique':1.55,'Pays-Bas':1.48,'Allemagne':1.08,'Danemark':1.28,'Pays baltes':1.18,'Pologne':1.02,'Biélorussie':.98,'Suisse':1.52,'Tchéquie':1.2,'Autriche':1.2,'Italie':1.06,'Hongrie':1.16,'Croatie':1.18,'Serbie':1.12,'Grèce':1.03,'Roumanie':.98,'Ukraine':.86,'Turquie':.94,'Russie':.62,'Slovaquie':1.24,'Slovénie':1.58,'Bosnie':1.2,'Monténégro':1.65,'Albanie':1.32,'Macédoine':1.34,'Bulgarie':1.08,'Moldavie':1.32};
 
@@ -148,8 +160,8 @@ if(RUSSIA_ORIGINAL_SHAPE){
  REGION_SCALE['Russie du Nord']=1;REGION_SCALE['Russie du Sud']=1;
  COUNTRY_COLORS['Russie du Nord']='#d07f8b';COUNTRY_COLORS['Russie du Sud']='#b96876';
  PRODUCTION['Russie du Nord']=['Charbon',2];PRODUCTION['Russie du Sud']=['Bois',2];
- ADJACENCY['Russie du Nord']=['Norvège','Finlande','Pays baltes'];
- ADJACENCY['Russie du Sud']=['Pays baltes','Biélorussie',"Ukraine de l'Est"];
+ ADJACENCY['Russie du Nord']=['Norvège','Finlande','Pays baltes','Russie du Sud'];
+ ADJACENCY['Russie du Sud']=['Pays baltes','Biélorussie',"Ukraine de l'Est",'Russie du Nord'];
  for(const n of Object.keys(ADJACENCY)){if(n!=='Russie du Nord'&&n!=='Russie du Sud')ADJACENCY[n]=ADJACENCY[n].map(x=>x==='Russie'?(n==='Norvège'||n==='Finlande'?'Russie du Nord':'Russie du Sud'):x);}
  delete MAP_SHAPES.Russie;delete MAP_CENTERS.Russie;delete MAP_LABELS.Russie;delete MAP_LABEL_CENTERS.Russie;delete REGION_SCALE.Russie;delete COUNTRY_COLORS.Russie;delete PRODUCTION.Russie;delete ADJACENCY.Russie;
 }
@@ -297,23 +309,20 @@ function renderMap(){
  const troopFont=Math.max(8,Math.min(11,9+(mapZoom-1)*.7));
  const showResources=true;
  
- const paths=provinces.map(p=>{
+ const renderOrder=[...provinces].sort((a,b)=>((['Albanie','Bulgarie'].includes(a[0])?1:0)-(['Albanie','Bulgarie'].includes(b[0])?1:0)));
+ const paths=renderOrder.map(p=>{
   const name=p[0];if(name==='Bosnie')return '';const owner=ownerOf(name);
   const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
-  const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;const labelCenter=MAP_LABEL_CENTERS[name]||center,lx=labelCenter[0],ly=labelCenter[1];
+  const x=center[0],y=center[1],d=MAP_SHAPES[name]||'',labelCenter=MAP_LABEL_CENTERS[name]||center,lx=labelCenter[0],ly=labelCenter[1];
   const transform='translate('+x+' '+y+') scale(1) translate('+(-x)+' '+(-y)+')';
   const color=owner?factionColor(owner):(COUNTRY_COLORS[name]||'#657785');
   const relation=owner?(owner===userId?'own':'enemy'):'neutral';
   const mergedRegion=['Benelux','Yougoslavie','Pays baltes'].includes(name);const clipId=name==='Russie du Nord'?'clip-russia-north':name==='Russie du Sud'?'clip-russia-south':name==="Ukraine de l'Ouest"?'clip-ukraine-west':name==="Ukraine de l'Est"?'clip-ukraine-east':name==='Ecosse'?'clip-scotland':name==='Angleterre'?'clip-england':null;
-  const labelTransform='';
-  const resourceOffset=[0,16],rx=lx+resourceOffset[0],ry=ly+resourceOffset[1];
-  const yieldValue=Number(production[1]||0)*3,yieldClass=yieldValue<0?'negative':'positive';
-  const artilleryMarkup=(localArtillery[name]||0)>0?'<text class="region-artillery" x="'+(lx+24)+'" y="'+(ly-22)+'">⌖</text>':'';
-  const labelMarkup=showResources
-   ? '<g class="resource-marker" transform="translate('+rx+' '+ry+')"><image href="./assets/resources/'+RESOURCE_IMAGES[production[0]]+'.svg" x="-31" y="-9" width="19" height="19" preserveAspectRatio="xMidYMid meet"/><text x="2" y="5" class="region-resource '+yieldClass+'" style="font-size:'+resourceFont+'px">'+(yieldValue>0?'+':'')+yieldValue+'</text></g>'
-   : '';
-  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+(production[1]*3)+'/min · '+troops+' soldats · +4 $/min</title></path>'+
-   '<g class="region-label" transform="'+labelTransform+'"><text x="'+lx+'" y="'+(ly-13)+'" class="region-name" style="font-size:'+labelFont+'px">'+escapeHtml(label)+'</text>'+labelMarkup+'<text class="region-troops" style="font-size:'+troopFont+'px" x="'+lx+'" y="'+(ly+28)+'"><tspan class="troop-symbol">⚔</tspan><tspan dx="2">'+Number(troops).toLocaleString('fr-FR')+'</tspan></text><text class="region-income" style="font-size:'+Math.max(7,8+(mapZoom-1)*.5)+'px" x="'+lx+'" y="'+(ly+40)+'">+$4/min</text></g>'+artilleryMarkup;
+  const fortLevel=Number(localFortifications[name]||0);
+  const fortMarkup=fortLevel>0?'<g class="region-fort" pointer-events="none"><text x="'+(lx-10)+'" y="'+(ly-7)+'">♜</text>'+(fortLevel>1?'<text class="fort-level" x="'+(lx+3)+'" y="'+(ly-7)+'">II</text>':'')+'</g>':'';
+  const artilleryMarkup=(localArtillery[name]||0)>0?'<text class="region-artillery" x="'+(lx+23)+'" y="'+(ly-7)+'">⌖</text>':'';
+  const tooltip=production[0]+' +'+(Number(production[1]||0)*3)+'/min · '+Number(troops).toLocaleString('fr-FR')+' soldats · +4 $/min';
+  return '<path class="region-shape '+relation+(mergedRegion?' merged-region':'')+(owner?' controlled':'')+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill-rule="nonzero" pointer-events="visiblePainted" '+(clipId?'clip-path="url(#'+clipId+')"':'')+' style="fill:'+color+';--region-fill:'+color+'" transform="'+transform+'" d="'+d+'"><title>'+tooltip+'</title></path>'+fortMarkup+artilleryMarkup;
  }).join('');
   const bulgariaOwner=ownerOf('Bulgarie'),bulgariaColor=bulgariaOwner?factionColor(bulgariaOwner):(COUNTRY_COLORS.Bulgarie||'#657785');
   
