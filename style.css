@@ -208,3 +208,20 @@
 .resource-marker .region-resource{font-size:13px!important;font-weight:900!important;stroke-width:2px!important}
 .resource-marker .region-resource.positive{fill:#63e28b!important}
 .resource-marker .region-resource.negative{fill:#ff7777!important}
+
+
+/* Empire production, troop totals and clickable resource rail */
+.resource-stock{appearance:none;color:inherit;font:inherit;text-align:center;cursor:pointer;background:transparent;border:0;border-bottom:1px solid #293b47;width:100%;transition:background .15s,transform .15s}
+.resource-stock:hover,.resource-stock:focus-visible{background:#263b49;outline:1px solid #83b6c8;transform:translateX(2px)}
+.resource-stock .resource-trade-hint{display:block;font-size:7px;letter-spacing:.35px;color:#91a9b8;opacity:.85}
+.empire-army{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 3px;border-bottom:1px solid #293b47;color:#f4d28a}
+.empire-army small{font-size:8px;letter-spacing:.6px}
+.empire-army b{font-size:14px;white-space:nowrap}
+.region-troops{fill:#eaf2f5;text-anchor:middle;font:800 9px 'DM Sans',sans-serif;paint-order:stroke;stroke:#101923;stroke-width:2.5px;stroke-linejoin:round;opacity:.94}
+.region-resource{font-size:13px!important}
+.resource-marker image{opacity:.98}
+@media(max-width:760px){
+ .resource-stock{min-width:76px;width:auto;padding:7px}
+ .empire-army{min-width:76px}
+ .region-troops{font-size:10px}
+}
