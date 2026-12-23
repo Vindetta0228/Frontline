@@ -165,6 +165,7 @@ function applyMultiplayerState(state){
  localOwners={};localGarrisons={};window.localOwners=localOwners;window.localGarrisons=localGarrisons;localFortifications={};localInfrastructure={};conqueredAt={};pendingMovements=[];
  for(const [name,r] of Object.entries(regions)){localOwners[name]=r.owner;localGarrisons[name]=Number(r.troops||0);localFortifications[name]=Number(r.fort||0);localInfrastructure[name]=Number(r.infra||0);if(r.conquered_at)conqueredAt[name]=Number(r.conquered_at)*1000;}
  pendingMovements=(state.movements||[]).map(m=>({from:m.from,to:m.to,amount:Number(m.amount),arrivalAt:Number(m.arrival_at)*1000}));
+ ownerColors={};Object.entries(players).forEach(([id,p],i)=>{ownerColors[id]=p.faction_color||FACTION_COLORS[i%FACTION_COLORS.length];});
  const me=players[userId];if(me&&currentPlayer){currentPlayer={...currentPlayer,...me,resources:{...me.resources}};currentPlayer.user_id=userId;}
  renderResources();renderMap();refreshMarket();updateProvincePanel();
 }
