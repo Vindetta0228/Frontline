@@ -104,6 +104,7 @@ function mergeMapGroup(label,members,resource,center,color){
 }
 mergeMapGroup('Benelux',['Belgique','Pays-Bas'],'Charbon',[400,454],'#bd6389');
 mergeMapGroup('Yougoslavie',['Slovénie','Croatie','Bosnie','Monténégro','Serbie','Macédoine'],'Bois',[580,555],'#679b8b');
+delete MAP_CENTERS.Bosnie;delete MAP_LABELS.Bosnie;delete MAP_LABEL_CENTERS.Bosnie;
 
 
 
@@ -224,7 +225,7 @@ function empireResourceBalance(resource){
  }
  return production;
 }
-function renderResources(){const p=currentPlayer;if(!p)return;const resources=p.resources||{};const totalTroops=Object.entries(localGarrisons||{}).filter(([region])=>localOwners[region]===userId).reduce((sum,[,count])=>sum+Number(count||0),0);$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div><div class="empire-army"><small>ARMÉE</small><b>⚔ ${totalTroops.toLocaleString('fr-FR')}</b></div>`+RESOURCES.map(r=>{const net=empireResourceBalance(r),cls=net>=0?'positive':'negative',formatted=(net>0?'+':'')+net.toLocaleString('fr-FR',{maximumFractionDigits:2});return `<button type="button" class="resource-stock" data-resource="${r}" title="Cliquer pour acheter ou vendre ${r}"><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b><span class="empire-net ${cls}">${formatted}/min</span><span class="resource-trade-hint">ACHETER / VENDRE</span></button>`;}).join('');}
+function renderResources(){const p=currentPlayer;if(!p)return;const resources=p.resources||{};const totalTroops=Object.entries(localGarrisons||{}).filter(([region])=>localOwners[region]===userId).reduce((sum,[,count])=>sum+Number(count||0),0);$('resourceBar').innerHTML=`<div class="cash-resource"><small>TRÉSORERIE</small><b>${Number(p.cash||0).toLocaleString('fr-FR')} $</b></div><div class="empire-army"><small>ARMÉE</small><b>⚔ ${totalTroops.toLocaleString('fr-FR')}</b></div>`+RESOURCES.map(r=>{const net=empireResourceBalance(r),cls=net>=0?'positive':'negative',formatted=(net>0?'+':'')+net.toLocaleString('fr-FR',{maximumFractionDigits:2});return `<button type="button" class="resource-stock" data-resource="${r}" title="Cliquer pour acheter ou vendre ${r}"><small>${resourceImg(r)} ${r.toUpperCase()}</small><b>${Number(resources[r]||0).toLocaleString('fr-FR')}</b><span class="empire-net ${cls}">${formatted}/min</span><span class="resource-trade-hint">TRADE</span></button>`;}).join('');}
 function ownerOf(name){return localDemo||multiplayerState?localOwners[name]:(provinces.find(x=>x[0]===name)?.[1]==='own'?userId:provinces.find(x=>x[0]===name)?.[1]==='enemy'?'enemy':null);}
 let dragState=null,suppressMapClick=false;
 let movementTicker=null;
