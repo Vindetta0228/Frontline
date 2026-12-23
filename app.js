@@ -108,7 +108,7 @@ async function ensureUser(){
  if(session?.user){userId=session.user.id;return userId;}
  const {data,error}=await db.auth.signInAnonymously(); if(error) throw error; userId=data.user.id; return userId;
 }
-function setSession(session,player,demo=false){currentSession=session;currentPlayer=player;localDemo=demo; $('lobbyCode').textContent=session.code; $('lobbyStatus').textContent=session.status==='active'?'En cours':'En attente'; showView(session.status==='active'?'game':'lobby'); refreshLobby(); if(!demo) subscribeSession(); if(session.status==='active'){startGameClock(session.started_at);renderMap();}}
+function setSession(session,player,demo=false){currentSession=session;currentPlayer=player;localDemo=demo; $('lobbyCode').textContent=session.code; $('lobbyStatus').textContent=session.status==='active'?'En cours':'En attente'; showView(session.status==='active'?'game':'lobby'); refreshLobby(); if(!demo) subscribeSession(); if(session.status==='active'){startGameClock(session.started_at);if(!demo)refreshMultiplayerState();renderMap();}}
 async function createSession(){
  const nickname=cleanName($('hostName').value); if(!nickname){toast('Choisissez un pseudonyme.',true);return;}
  if(!db){startDemo(nickname,true);return;}
@@ -201,7 +201,7 @@ function renderMap(){
  const svg=$('provinceMap');
  const paths=provinces.map(p=>{
   const name=p[0],owner=ownerOf(name);
-  const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=localDemo?(localGarrisons[name]||0):(owner?60:0);
+  const production=PRODUCTION[name]||['Nourriture',1],center=MAP_CENTERS[name]||[500,350],troops=(localDemo||multiplayerState)?(localGarrisons[name]||0):(owner?60:0);
   const x=center[0],y=center[1],label=MAP_LABELS[name]||name,d=MAP_SHAPES[name]||'',scale=REGION_SCALE[name]||1;
   const transform='translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')';
   return '<path class="region-shape'+(selectedProvince===name?' selected':'')+'" data-province="'+name+'" fill="'+(COUNTRY_COLORS[name]||'#75899a')+'" transform="'+transform+'" d="'+d+'"><title>'+name+' · '+production[0]+' +'+production[1]+'/min · '+troops+' soldats</title></path>'+
