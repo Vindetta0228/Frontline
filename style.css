@@ -218,6 +218,7 @@
 .empire-army small{font-size:8px;letter-spacing:.6px}
 .empire-army b{font-size:14px;white-space:nowrap}
 .region-troops{fill:#eaf2f5;text-anchor:middle;font:800 9px 'DM Sans',sans-serif;paint-order:stroke;stroke:#101923;stroke-width:2.5px;stroke-linejoin:round;opacity:.94}
+.region-troops .troop-symbol{font-size:6px;}
 .region-resource{font-size:13px!important}
 .resource-marker image{opacity:.98}
 @media(max-width:760px){
@@ -273,7 +274,7 @@
   .region-name{font-size:16px!important;font-weight:900!important;stroke-width:4px!important}
   .region-resource{font-size:20px!important;font-weight:900!important;stroke-width:3px!important}
   .resource-marker image{width:29px!important;height:29px!important}
-  .region-troops{font-size:13px!important;stroke-width:3px!important}
+  .region-troops{font-size:10px!important;stroke-width:2.5px!important}.region-troops .troop-symbol{font-size:6px!important}
   .region-income{font-size:11px!important;stroke-width:3px!important}
   .resource-bar{gap:5px;overflow-x:auto;padding:7px 5px}
   .resource-stock,.empire-army{min-width:88px;padding:8px 6px}
@@ -292,7 +293,7 @@
 /* Keep map labels readable on phones and scale them with map zoom */
 @media(max-width:760px){
   .region-name{font-size:18px!important;letter-spacing:.15px}
-  .region-troops{font-size:14px!important;font-weight:900!important}
+  .region-troops{font-size:10px!important;font-weight:900!important;stroke-width:2.5px!important}.region-troops .troop-symbol{font-size:6px!important}
   .region-income{font-size:12px!important;font-weight:900!important}
   .region-resource{font-size:17px!important;font-weight:900!important}
   .resource-marker image{width:30px!important;height:30px!important}
