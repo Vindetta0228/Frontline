@@ -193,7 +193,7 @@ function setSession(session,player,demo=false){currentSession=session;currentPla
 async function createSession(){
  const nickname=cleanName($('hostName').value); if(!nickname){toast('Choisissez un pseudonyme.',true);return;}
  if(!db){startDemo(nickname,true);return;}
- try{await ensureUser(); const {data,error}=await db.rpc('create_game_session',{p_nickname:nickname,p_max_players:Number($('maxPlayers').value)});if(error)throw error; await loadSession(data.session_id);toast('Session créée. Partagez le code !');}catch(e){toast(e.message||'Impossible de créer la session.',true);}
+ try{await ensureUser(); const {data,error}=await db.rpc('create_game_session',{p_nickname:nickname,p_max_players:8});if(error)throw error; await loadSession(data.session_id);toast('Session créée. Partagez le code !');}catch(e){toast(e.message||'Impossible de créer la session.',true);}
 }
 async function joinSession(){
  const nickname=cleanName($('joinName').value), code=$('roomCode').value.replace(/\D/g,''); if(!nickname||code.length!==6){toast('Saisissez un pseudonyme et un code à 6 chiffres.',true);return;}
@@ -211,7 +211,7 @@ function localOrdersSeed(){
 }
 function startDemo(nickname,host,code){
  localDemo=true;userId='demo-'+Math.random().toString(36).slice(2);
- const id='demo-session';const session={id,code:code||String(Math.floor(100000+Math.random()*900000)),host_user_id:userId,status:'waiting',max_players:Number($('maxPlayers').value),started_at:null};
+ const id='demo-session';const session={id,code:code||String(Math.floor(100000+Math.random()*900000)),host_user_id:userId,status:'waiting',max_players:8,started_at:null};
  const opponent={user_id:'demo-ai',nickname:'État-major IA',is_host:false,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  const me={user_id:userId,nickname,is_host:host,cash:12000,resources:{Nourriture:300,Bois:150,Fer:120,Charbon:100,Pétrole:60},soldiers:120};
  demoPlayers=[me,opponent];currentPlayer=me;localOrdersSeed();
